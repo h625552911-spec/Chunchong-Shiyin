@@ -1,54 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 import fs from "fs";
-import http from "http";
-import https from "https";
-import { randomFillSync, webcrypto } from "crypto";
+import { registerHooks } from "node:module";
 
-const cryptoShim = globalThis.crypto || webcrypto || {};
-cryptoShim.getRandomValues = cryptoShim.getRandomValues || ((typedArray) => randomFillSync(typedArray));
-Object.defineProperty(globalThis, "crypto", {
-  value: cryptoShim,
-  configurable: true,
-  writable: true,
-});
-global.crypto = cryptoShim;
-global.msCrypto = cryptoShim;
-globalThis.msCrypto = cryptoShim;
-
-if (!globalThis.fetch) {
-  globalThis.fetch = (url, options = {}) => new Promise((resolve, reject) => {
-    const target = new URL(url);
-    const body = options.body ? Buffer.from(String(options.body)) : null;
-    const headers = { ...(options.headers || {}) };
-    if (body && !Object.keys(headers).some((key) => key.toLowerCase() === "content-length")) {
-      headers["content-length"] = String(body.length);
+const client = new URL("./optional/ncm-audio-recognize-1.3.0/src/lib.js", import.meta.url);
+const pcm = new URL("./pcm.js", import.meta.url);
+// Keep the upstream package unchanged; only this import consumes our FFmpeg sample.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (context.parentURL === client.href && specifier === "web-audio-api-cjs") {
+      return { shortCircuit: true, url: pcm.href };
     }
-    const requestOptions = {
-      method: options.method || "GET",
-      hostname: target.hostname,
-      port: target.port || (target.protocol === "https:" ? 443 : 80),
-      path: `${target.pathname}${target.search}`,
-      headers,
-    };
-    const client = target.protocol === "https:" ? https : http;
-    const request = client.request(requestOptions, (response) => {
-      const chunks = [];
-      response.on("data", (chunk) => chunks.push(chunk));
-      response.on("end", () => {
-        const text = Buffer.concat(chunks).toString("utf-8");
-        resolve({
-          ok: response.statusCode >= 200 && response.statusCode < 300,
-          status: response.statusCode,
-          text: async () => text,
-          json: async () => JSON.parse(text),
-        });
-      });
-    });
-    request.on("error", reject);
-    if (body) request.write(body);
-    request.end();
-  });
-}
+    return nextResolve(specifier, context);
+  },
+});
 
 async function main() {
   const filePath = process.argv[2];
@@ -58,7 +22,7 @@ async function main() {
   }
 
   try {
-    const { default: ncmutils } = await import("ncm-audio-recognize");
+    const { default: ncmutils } = await import(client.href);
     const buffer = fs.readFileSync(filePath);
     const encoded = await ncmutils.encode(buffer);
     const result = await ncmutils.recognize(encoded);

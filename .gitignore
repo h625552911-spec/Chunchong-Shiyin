@@ -10,6 +10,7 @@ venv/
 /bin/
 /python/
 node_modules/
+/music/optional/
 /models/*
 !/models/ced-tiny/
 /models/ced-tiny/*

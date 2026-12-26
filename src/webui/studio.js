@@ -352,7 +352,7 @@ async function recognizeSelected() {
   const clip = selectedSegment(), file = state.selected;
   if (!clip || !file || studio.lookup || editLocked() || !state.settings["music-recognition-enabled"]
       || profileOf()?.allowRecognition === false) return;
-  if (!studio.consent && !confirm("允许本次使用网易云联网识歌？只发送短音频指纹，保留已有歌名。")) return;
+  if (!studio.consent && !allowRecognition("已有歌名不会被覆盖。")) return;
   studio.consent = studio.lookup = true;
   renderInspector();
   try {
@@ -598,14 +598,18 @@ function activeAnalysisSettings() {
   return settings;
 }
 
+function allowRecognition(note) {
+  const install = state.recognitionInstalled ? "" :
+    "首次使用会从 npm 官方下载并校验第三方指纹组件 ncm-audio-recognize 1.3.0（约 110 KB）。\n";
+  return confirm("允许此标签页在刷新或关闭前使用网易云联网识歌？\n\n" + install +
+    "本机生成短音频指纹，发给网易云查询，不上传录播文件。\n" + note);
+}
+
 function checkRecognition(files = state.files) {
   if (!state.settings["music-recognition-enabled"] || studio.consent ||
       !files.some(f => profileOf(f)?.allowRecognition !== false)) return;
-  studio.consent = confirm("允许本次使用网易云联网识歌？\n\n将提交短音频的指纹。取消则本次仅在本机分段，不联网识歌。");
-  if (!studio.consent) {
-    state.settings["music-recognition-enabled"] = false;
-    showResult("本次仅本机分段。");
-  }
+  studio.consent = allowRecognition("取消则本次仅在本机分段。");
+  if (!studio.consent) showResult("本次仅本机分段。");
 }
 
 function bindStudio() {

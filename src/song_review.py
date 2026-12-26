@@ -13,7 +13,7 @@ from .ced_assist import Scores
 
 
 FLAGS = ("long", "weakVocal", "speech", "conflict", "unmatched", "unavailable")
-# The bundled ncm-audio-recognize encoder uses Encode(data, 4, 6, 0).
+# The optional ncm-audio-recognize 1.3.0 encoder uses Encode(data, 4, 6, 0).
 OFFSET, SPAN = 4, 6
 
 

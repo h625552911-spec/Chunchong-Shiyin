@@ -1,8 +1,16 @@
-# 春虫拾音 1.0.0 · 本机自动化接口
+# 春虫拾音 1.0.0 · 本机自动化接口（内部候选包）
 
 首次使用请在素材库或通过 `ocs.bat add` 登记录播。新包的 `webui-auto-input: false` 同时作用于工作台、CLI 和 MCP 的素材列表。旧配置未声明此项时保留自动发现 input。MCP 服务标识为 `chunchong-shiyin`，保留已有 `ocs_` 工具名、草稿和交接格式。
 
 无需安装系统 Python、Node、MCP SDK，无需打开托盘或浏览器。在运行程序的这台 Windows 电脑上使用。WebUI、CLI 和 MCP 共用同一工作区的素材 ID、V2 分段、模型缓存、草稿和任务记录。旧的 `run-bilisegment-once.bat` 是无人值守自动切片，**不是**下面的草稿流程。
+
+## 联网识歌权限
+
+CLI 的 `analyze` 和 `resume` 默认离线。仅在用户同意后传入 `--recognize`，该参数同时允许按需下载指纹库和联网查歌。MCP 始终离线，不下载指纹库。
+
+本次群测包不含第三方指纹库。仅在用户同意联网且有可识别任务时，首次由用户电脑直连 registry.npmjs.org 下载 ncm-audio-recognize 1.3.0 原包（约 110 KB）。程序校验原包 SHA512 和必要文件 SHA256，仅保存到 music/optional/ncm-audio-recognize-1.3.0。无需 npm，不执行 npm install。
+
+查歌时只向网易云发送本机生成的短音频指纹，不上传素材或账号信息。下载、校验或查询失败时跳过识歌，保留分段草稿。需重新下载时，退出程序后移走上述版本目录再重试。
 
 ## 虚拟整场
 
@@ -42,7 +50,7 @@
 
 - 常规子命令 stdout 输出一行 UTF-8 JSON：`{"version":"1.0.0","schemaVersion":1,"ok":true,"result":{...}}`。业务失败返回 `ok:false` 和 `error` 或逐项结果，退出码 1。参数语法错误由 argparse 输出到 stderr，退出码 2。帮助、版本和 MCP 流除外。不要把 stderr 合并进 JSON；模型日志、分析/导出 jobId 在 stderr。
 - 批量选项接受空格分隔的多个值。所有子命令前可加 `--workspace "D:\另一个工作区"`，此时使用该目录的 input、config 和 data；运行时及模型仍取自一键包。无此参数时默认使用程序目录，非调用者的当前路径。
-- `add` 持久登记路径，建议用绝对路径；只添加引用。其他命令只接受已登记的 fileId。文件改变后重新 list。CLI analyze 等到任务结束；默认跳过已有草稿，不生成视频预览，不联网识歌，不自动切片。可加 `--preview`、`--recognize`（联网指纹查询）、`--overwrite`（会替换草稿，请先备份）。resume 默认离线；原任务开启过联网识歌时，显式加 `--recognize` 才会继续使用。
+- `add` 持久登记路径，建议用绝对路径；只添加引用。其他命令只接受已登记的 fileId。文件改变后重新 list。CLI analyze 等到任务结束；默认跳过已有草稿，不生成视频预览，不联网识歌，不自动切片。可加 `--preview`、`--recognize`（允许下载并联网查歌）、`--overwrite`（会替换草稿，请先备份）。resume 默认离线；原任务开启过联网识歌时，显式加 `--recognize` 才会继续使用。
 - 任务在 `data/webui-jobs`。status 检查 status 和 items；批次有成功也有失败时整体状态可为 completed，必须逐项核对。恢复生成新 jobId，只重跑失败和未完成素材，复用已有分析缓存，不是精确到某帧的断点。录播已移动、草稿已被修改时应重新选择；不自动恢复导出、移动或覆盖。不要对同一工作区并发运行旧版自动切片脚本。
 - CLI export 优先使用显式 `--outdir`、`--fields`，其次使用主播预设，最后回退到全局目录（未设置时为 output）和 sequence、name。仍须指定 `--formats`，选项：mp3、wav、mp4、flv、mkv-hires；命名栏位 sequence、name、sourceName。先用 --plan 查看目标，再执行；不移动原片、不覆盖冲突媒体。整体导出更新同素材的便携草稿。job 的 result.outputs 为本次结果文件。旧版 audio-only 不参与这条命令。
 

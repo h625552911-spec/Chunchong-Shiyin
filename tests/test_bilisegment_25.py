@@ -87,7 +87,19 @@ class SinglePipelineTests(unittest.TestCase):
         self.ina.assert_called_once()
         self.assistant.assert_called_once()
 
+    def test_optional_client_unavailable_does_not_abort_segmentation(self):
+        with patch.object(web.music_component, "prepare", return_value="组件获取失败") as prepare, \
+             patch.object(web, "recognize_sample") as identify:
+            self.run_analysis()
+            prepare.assert_not_called()
+            result = self.run_analysis(recognize=True)
+            prepare.assert_called_once()
+            identify.assert_not_called()
+        self.assertEqual(result["recognitionWarning"], "组件获取失败")
+        self.assertEqual(len(web.read_draft("abc")["segments"]), 2)
+
     def test_review_round_trip_does_not_override_manual_title(self):
+        self.enterContext(patch.object(web.music_component, "prepare", return_value=""))
         with patch.object(web, "recognize_sample", return_value={
             "success": True, "title": "识别", "artist": "歌手", "cover": "ignored",
         }) as identify:
@@ -112,12 +124,22 @@ class SinglePipelineTests(unittest.TestCase):
         self.assertEqual(self.old, web.read_draft("abc"))
 
     def test_service_failure_does_not_lose_selections(self):
+        self.enterContext(patch.object(web.music_component, "prepare", return_value=""))
         with patch.object(web, "recognize_sample", return_value={"success": False, "error": "timeout"}):
             draft = self.run_analysis(recognize=True)["draft"]
         self.assertEqual(2, len(draft["segments"]))
         for clip in draft["segments"]:
             self.assertEqual("", clip["name"])
             self.assertIn("unavailable", clip["review"]["flags"])
+
+    def test_component_download_failure_only_delays_one_item(self):
+        with patch.object(web.music_component, "prepare", return_value="下载失败") as prepare:
+            result = web.analyze_batch_worker(
+                "j", ["def", "ghi"], web.validate_settings({}),
+                {"music-recognition-enabled": True}, overwrite_drafts=False)
+        prepare.assert_called_once()
+        self.assertEqual(["下载失败", "下载失败"], [i["recognitionWarning"] for i in result["items"]])
+        self.assertTrue(all(i["status"] == "completed" for i in result["items"]))
 
     def test_batch_uses_v2_without_replacing_existing_draft(self):
         result = web.analyze_batch_worker(

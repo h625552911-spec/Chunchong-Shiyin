@@ -131,6 +131,7 @@ class VirtualTests(unittest.TestCase):
                 self.assertFalse(web.joins_path().exists())
 
     def test_single_recognition_requires_consent_and_only_returns_suggestions(self):
+        prepare = self.enterContext(patch.object(web.music_component, "prepare", return_value=""))
         key = self.join()
         draft = web.save_draft(key, web.FILES.get(key), 8, [{"id": "a", "start": 0, "end": 8, "name": "手填"}])
         payload = {"fileId": key, "segmentId": "a", "revision": draft["revision"]}
@@ -144,7 +145,9 @@ class VirtualTests(unittest.TestCase):
             with self.assertRaises(web.WebUIError):
                 web.recognize_one({**payload, "revision": "stale"})
             lookup.assert_not_called()
+            prepare.assert_not_called()
             self.assertEqual("自动", web.recognize_one(payload)["name"])
+            prepare.assert_called_once()
             lookup.assert_called_once()
         self.assertEqual("手填", web.read_draft(key)["segments"][0]["name"])
         self.assertEqual(draft["revision"], web.draft_revision(key))

@@ -1,10 +1,10 @@
-# 春虫拾音 1.0.0
+# 春虫拾音 1.0.0（内部候选包）
 
 <img src="src/webui/chunchong.png" width="96" height="96" alt="春虫拾音">
 
 春虫拾音是一款在本机运行的录播切片工作台。把一场演出里的歌挑出来，听一遍，修好入点和出点，再带着歌名和草稿一起保存。
 
-**想直接使用？** 请用 Windows x64 便携包 `Chunchong-Shiyin-1.0.0-Windows-x64.zip`，完整解压到可写的短路径后，双击 `start-webui.bat`。GitHub 的 **Code → Download ZIP** 只下载源码，不含运行环境和模型。
+**本机试用**：将当前候选目录内的 `Chunchong-Shiyin-1.0.0-Windows-x64.zip` 完整解压到可写的短路径后，双击 `start-webui.bat`。GitHub 的 **Code → Download ZIP** 只下载源码，不含运行环境和模型。无需解压另附的 FFmpeg 源码材料。
 
 **想开发或接入 Agent？** 这里有 WebUI、Python 源码、CLI、MCP、默认配置和测试。参见 [本地开发](#本地开发)、[自动化接口](AGENT-API.md) 和 [第三方组件](THIRD-PARTY.md)。
 
@@ -20,7 +20,13 @@
 
 旧版用户：春虫拾音从 1.0 重新编号。仍支持原来的 .ocs-draft.json、ocs.bat 和 MCP 工具。沿用 2.x 旧配置时，没有 webui-auto-input 字段则保留原先自动扫描 input 的行为。更换版本前请先退出旧托盘并备份个人资料。
 
-Windows 便携包已经自带 Python 3.11、项目依赖、ffmpeg、ffprobe 和歌曲识别用的 Node 运行时。
+Windows x64 便携包自带 Python 3.11、离线依赖、Node.js 24.24.0 LTS 和 FFmpeg/ffprobe 8.1 分支（n8.1.4-49-gaa9f7a5289）。预览、分段、本地复核和导出无需联网。
+
+本次群测包不含第三方指纹库。仅在用户同意联网且有可识别任务时，首次由用户电脑直连 registry.npmjs.org 下载 ncm-audio-recognize 1.3.0 原包（约 110 KB）。程序校验原包 SHA512 和必要文件 SHA256，仅保存到 music/optional/ncm-audio-recognize-1.3.0。无需 npm，不执行 npm install。
+
+查歌时只向网易云发送本机生成的短音频指纹，不上传素材或账号信息。下载、校验或查询失败时跳过识歌，保留分段草稿。需重新下载时，退出程序后移走上述版本目录再重试。
+
+WebUI 同意后在当前标签页有效，刷新、关闭或应用关闭识歌的设置即失效。取消只影响本次任务。CLI 的 `--recognize` 表示允许按需下载并联网查歌。MCP 识歌保持离线。参见 [第三方组件](THIRD-PARTY.md) 和[分发说明](DISTRIBUTION.md)。
 
 使用便携包时不需要另外安装 Python，不需要配置 PATH，也不需要安装 `requirements.txt`。
 
@@ -30,7 +36,7 @@ Windows 便携包已经自带 Python 3.11、项目依赖、ffmpeg、ffprobe 和�
 
 - `python/` 和 `bin/`：包括便携 Python、预置的 INA 模型、FFmpeg、FFprobe 和 Node.js。
 - `models/ced-tiny/model.onnx` 和 `models/ced-tiny/config.json`：来源及校验值见 [CED-Tiny 说明](models/ced-tiny/NOTICE.md)。
-- `music/node_modules/`：联网识歌模块及其依赖。分段在本机运行，联网识歌是可选项。
+- `music/`：保留源码中的识歌脚本，无需预装指纹库。
 
 `runtime-versions.txt` 是便携版 Python 依赖的版本清单，不是完整的安装脚本。仅安装 `requirements.txt` 无法补齐上述二进制文件和模型。不要复制个人的 `data/`、`config/` 或素材目录。开发时请保留仓库中的默认配置，不要提交自己的路径。
 
@@ -83,7 +89,7 @@ Windows 便携包已经自带 Python 3.11、项目依赖、ffmpeg、ffprobe 和�
    在审阅页选中至少 6 秒的片段，点“本段识歌”即可重查，无需重新分段。先保存草稿，首次查询需确认联网。空歌名可自动填入，已有名称不覆盖，可试听并点击候选采用；没有新结果时保留原识歌记录。关闭全局联网识歌或工作区不允许联网时不显示此按钮。已有草稿不会自动重查。
 3. 人工复核：长选段（至少 8 分钟）、歌声较少、中途连续讲话、歌名冲突、未匹配或识歌不可用都会标记。点“下一处待核对”定位，可在编辑区点时间试听原采样位置。试听会关闭“跳过杂谈”。有冲突时请听前后两处，自行决定是否拆分；不会自动拆段或阻止导出。
 4. 点“确认本段”后可再点“取消确认”恢复待核对，也可以撤回。原始歌名、歌手、采样位置、提示与核对状态保存在普通和便携草稿中。手改歌名仅改变显示和导出名称，不会改写识歌记录。调整边界后，采样时间仍指向原录播上识歌时的位置。
-5. 完全离线：在设置取消“启用歌曲识别”。分段和本地可疑片段提示仍可用。联网识歌通过内置 Node 在本机生成音频指纹并向网易云查询，不需要额外安装依赖。命令行自动剪切不调用网易云。
+5. 完全离线：在设置中取消“启用歌曲识别”。分段和本地可疑片段提示仍可用。run-bilisegment-once.bat 自动剪切不调用网易云。
 
 原始分析缓存：INA 分类时间轴和 CED 每秒分数分别缓存，普通与流畅预览共用。调整最短时长、合并间隔或头尾补偿时可直接重算选段。能量阈值、实际窗口或批大小变化会重算 INA；旧缓存缺哪份只补算哪份。原始缓存不含音频副本、歌名或手改选段，不随草稿导出。联网识歌、生成预览和波形的耗时另计。
 
@@ -211,7 +217,7 @@ WebUI 导出格式默认全部不勾选，导出前至少选择一种。可同�
 - `upload-ready`: 平铺整理后的上传目录。
 - `python`: 内置 Python，请不要删除。
 - `bin`: 内置 ffmpeg、ffprobe 和歌曲识别用的 node.exe，请不要删除。
-- `music`: 内置网易云指纹识别脚本和 Node 依赖，请不要删除。
+- `music`：识歌脚本目录，请保留。optional 下的指纹库按需下载，不随包分发。
 - `python\Lib\site-packages\inaSpeechSegmenter\models`: 内置识别模型，请不要删除。
 - `models\ced-tiny`: 随包提供的 [CED-Tiny](https://huggingface.co/mispeech/ced-tiny) 权重、标签及许可，V2 分段必需。打包时保留整个目录。
 - `data\webui-cache`: 预览、波形以及每份素材的 `analysis\ina.json` 和 `analysis\ced.json` 原始分析缓存。
@@ -277,7 +283,7 @@ WebUI 的每一个选段右侧都有“导出本段”图标。审核完当前�
 - 同名但无法验证时会在剪切前停止，不移动源文件。勾选“覆盖已有输出”会重做本次选中的所有输出，单个文件先写临时文件，成功后再替换旧文件。
 - 整体导出的便携草稿与切片使用同一次提交的选段。报告按文件逐行记录，`reused` 表示是否复用。JSON 中 `segment_count` 和 `clip_duration` 按选段去重，`output_count` 是文件数。
 
-`requirements.txt` 保留给开发或重建环境使用。便携版运行时不会自动安装依赖。
+`requirements.txt` 仅供开发或重建环境使用，便携版不会自动安装 Python 依赖。
 
 便携版已内置默认使用的 `keras_speech_music_cnn.hdf5` 模型，正常运行不需要访问 GitHub 下载模型。
 

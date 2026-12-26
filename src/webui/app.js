@@ -172,12 +172,13 @@ async function handleCompletedJob(job, label, { blocking = true } = {}) {
     await refreshFiles();
     const fileId = job.result?.fileId;
     const storedJob = state.jobs[job.id] || job;
+    const warning = job.result.recognitionWarning || "";
     if (!studio.dirty && state.selected?.revision === job.result.draft.revision && state.selected?.id === fileId && (storedJob.overwriteCurrentDraft || job.overwriteDrafts || state.segments.length === 0)) {
       applyDraft(job.result.draft, { historyMode: storedJob.overwriteCurrentDraft ? "replace" : "load" });
       await loadPreparedMedia();
-      showResult(`处理完成，生成 ${state.segments.length} 个候选选段。${cacheSummary(job.result.cacheHits)}`);
+      showResult(`处理完成，生成 ${state.segments.length} 个候选选段。${cacheSummary(job.result.cacheHits)}${warning}`, !!warning);
     } else {
-      showResult("后台处理完成，草稿已生成。");
+      showResult("后台处理完成，草稿已生成。" + warning, !!warning);
     }
   } else if (job.kind === "analyze-batch") {
     const items = job.result.items || [];
@@ -194,7 +195,8 @@ async function handleCompletedJob(job, label, { blocking = true } = {}) {
         if (!$("mediaPlayer").hasAttribute("src")) await ensurePreparedMedia();
       }
     }
-    showResult(`批量处理完成：${done} 个完成，${skipped} 个跳过，${failed} 个失败。`, failed > 0);
+    const warning = items.find(item => item.recognitionWarning)?.recognitionWarning || "";
+    showResult(`批量处理完成：${done} 个完成，${skipped} 个跳过，${failed} 个失败。${warning}`, failed > 0 || !!warning);
   } else if (job.kind === "preview") {
     await refreshFiles();
     const fileId = job.result?.fileId;
@@ -299,6 +301,7 @@ async function loadConfig() {
     throw new Error("这是升级前的服务。请重新启动 WebUI，使用新窗口提供的地址。");
   }
   state.lowSpecPreviewMode = Boolean(payload.lowSpecPreviewMode);
+  state.recognitionInstalled = Boolean(payload.recognitionInstalled);
   state.settings = {
     ...payload.settings,
     ...(payload.lowSpecSettings || {}),

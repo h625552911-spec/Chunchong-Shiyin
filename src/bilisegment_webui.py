@@ -31,7 +31,7 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import yaml
 
-from . import APP_NAME, APP_VERSION, skins, streamer_profiles
+from . import APP_NAME, APP_VERSION, music_component, skins, streamer_profiles
 from .analysis_cache import analyze_recording, cached_scores, media_id
 from .local_review import describe, inspect_draft
 from .bilisegment_core import (
@@ -2167,6 +2167,8 @@ def import_portable_draft(
 
 
 def recognize_audio_with_netease(audio_path: Path) -> dict[str, Any]:
+    if not music_component.ready():
+        return {"success": False, "error": "识歌组件缺失或校验未通过。"}
     if not NODE_EXE.is_file():
         return {"success": False, "error": "缺少内置 Node 运行时 bin/node.exe"}
     if not NCM_RECOGNIZE_SCRIPT.is_file():
@@ -2264,6 +2266,9 @@ def recognize_one(payload: dict) -> dict:
         clip = next((row for row in draft["segments"] if row["id"] == payload.get("segmentId")), None)
         if not clip or clip["end"] - clip["start"] < 6:
             raise WebUIError("请选择至少 6 秒的有效选段。")
+        warning = music_component.prepare()
+        if warning:
+            raise WebUIError(warning + "已保留原结果。")
         with protect_cache(key):
             scores = cached_scores(media, draft["duration"], cache_path(key) / "analysis")
             if scores:
@@ -2341,12 +2346,16 @@ def analyze_file(
         flags = review_flags(analysis.scores, clip["start"], clip["end"])
         if flags:
             clip["review"] = {"flags": flags}
-    if webui_settings.get("music-recognition-enabled", True) and clips:
-        update("recognition", 72, f"正在多点识歌 0/{len(clips)}")
-        recognize_segments(
-            source, clips, webui_settings, scores=analysis.scores,
-            progress=lambda done, total: update("recognition", 72 + round(done / total * 20), f"正在多点识歌 {done}/{total}"),
-        )
+    warning = ""
+    if clips and webui_settings.get("music-recognition-enabled") is True:
+        update("recognition", 71, "正在准备识歌组件")
+        warning = music_component.prepare()
+        if not warning:
+            update("recognition", 72, f"正在多点识歌 0/{len(clips)}")
+            recognize_segments(
+                source, clips, webui_settings, scores=analysis.scores,
+                progress=lambda done, total: update("recognition", 72 + round(done / total * 20), f"正在多点识歌 {done}/{total}"),
+            )
     for clip in clips:
         evidence = describe(analysis.scores, clip["start"], clip["end"])
         if evidence:
@@ -2356,7 +2365,8 @@ def analyze_file(
         raise WebUIError("分析期间原片已变化，请刷新素材库。")
     draft = save_draft(file_id, source, duration, clips, {**settings, "segmentation-mode": "ina-ced-v2"},
                        expected=expected, backup=True)
-    return {"fileId": file_id, "preview": preview, "draft": draft, "cacheHits": analysis.cache_hits}
+    return {"fileId": file_id, "preview": preview, "draft": draft, "cacheHits": analysis.cache_hits,
+            "recognitionWarning": warning}
 
 
 def analyze_batch_worker(
@@ -2374,6 +2384,7 @@ def analyze_batch_worker(
     total = len(file_ids)
     if not total:
         raise WebUIError("请先勾选要处理的素材。")
+    unavailable = ""
     for index, file_id in enumerate(file_ids):
         name = file_id
         start = round((index / total) * 100)
@@ -2387,12 +2398,18 @@ def analyze_batch_worker(
                 items.append({"fileId": file_id, "name": name, "status": "skipped", "message": "已有草稿"})
                 continue
             JOBS.update(job_id, currentFileId=file_id)
+            preferences = plan.get("preferences", webui_settings)
+            requested = preferences.get("music-recognition-enabled") is True
+            if unavailable and requested:
+                preferences = {**preferences, "music-recognition-enabled": False}
             result = analyze_file(
-                job_id, file_id, plan.get("settings", settings), plan.get("preferences", webui_settings), progress_start=start,
+                job_id, file_id, plan.get("settings", settings), preferences, progress_start=start,
                 progress_span=span, message_prefix=prefix, with_preview=with_preview,
                 expected=revisions[file_id] if revisions is not None else None,
             )
+            unavailable = unavailable or result.get("recognitionWarning", "")
             items.append({"fileId": file_id, "name": name, "status": "completed",
+                          "recognitionWarning": unavailable if requested else "",
                           "profileName": plan.get("profileName", ""), "profileId": plan.get("profileId", ""),
                           "segments": len(result["draft"]["segments"]), "cacheHits": result.get("cacheHits")})
         except Exception as exc:
@@ -3058,6 +3075,12 @@ class WebUIHandler(BaseHTTPRequestHandler):
     def dispatch(self, method: str) -> None:
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
+        if method == "POST" and path in {"/api/analyze", "/api/analyze-batch", "/api/jobs/resume", "/api/recognize-one"}:
+            host = self.headers.get("Host")
+            origin = self.headers.get("Origin")
+            local_hosts = {f"{name}:{self.server.server_port}" for name in ("127.0.0.1", "localhost")}
+            if host not in local_hosts or (origin and origin != f"http://{host}") or self.headers.get_content_type() != "application/json":
+                raise WebUIError("请从本机工作台提交 JSON 识别请求。")
         if method == "GET" and path == "/api/files":
             self.send_json(files_payload())
         elif method == "GET" and path == "/api/skins":
@@ -3123,6 +3146,7 @@ class WebUIHandler(BaseHTTPRequestHandler):
                     "lowSpecSettings": effective_low_spec_settings(),
                     "lowSpecDefaults": LOW_SPEC_CONFIG_DEFAULTS,
                     "webuiSettings": effective_webui_settings(),
+                    "recognitionInstalled": music_component.ready(),
                     "webuiDefaults": WEBUI_CONFIG_DEFAULTS,
                     "overwrite": bool(config.get("overwrite", False)),
                 }

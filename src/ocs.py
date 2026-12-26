@@ -28,7 +28,7 @@ ACTIONS = {
     "list": ("列出已登记的录播和草稿状态。", {}, []),
     "draft": ("读取一个素材的全部选段、识歌证据、复核备注及 revision。", FILE, ["fileId"]),
     "insights": ("离线查看标签、疑似连续间隔、漏段和遗漏开头。用 audition 传绝对时间试听，不改变草稿。", FILE, ["fileId"]),
-    "analyze": ("后台分段，跳过已有草稿，不联网识歌，不自动导出。", {"fileIds": IDS}, ["fileIds"]),
+    "analyze": ("后台分段，默认跳过已有草稿、离线识别，不自动导出。", {"fileIds": IDS}, ["fileIds"]),
     "jobs": ("查看最近任务。", {}, []),
     "status": ("查询任务进度及每份素材的结果。", {"jobId": TEXT}, ["jobId"]),
     "resume": ("仅恢复未覆盖草稿的中断或失败分析；跳过已完成项。", {"jobId": TEXT}, ["jobId"]),
@@ -243,6 +243,8 @@ def parser():
         command = commands.add_parser(action, help=desc, description=desc, argument_default=argparse.SUPPRESS)
         for key, spec in (props | EXTRA.get(action, {})).items():
             opts = {"required": key in required}
+            if key == "recognize":
+                opts["help"] = "允许首次从 npm 下载第三方识歌组件，并向网易云发送短音频指纹查歌（默认离线）"
             if spec["type"] == "boolean":
                 opts["action"] = "store_true"
             elif spec["type"] == "array":
