@@ -1,4 +1,8 @@
-# 春虫拾音 1.0.0 · 本机便携版
+# 春虫拾音 1.0.1 · 本机便携版
+
+退出旧版托盘再更新。新增 src/review_finish.py 和 src/webui/finish.js，不增加依赖。审阅标记保存在 data/webui-reviewed.json，更新时保留自己的 data、config 和 recycle。不可将这些个人数据打进公开包。仅标记不会处置原片，完成审阅与导出各自独立。回收可在任务记录打开目录；彻底删除不进系统回收站，不能用 Ctrl+Z 恢复。
+
+## 1.0.0
 
 打包请保留 src/webui 下的 guide.css、guide.js、guide-topics.js 和 guide-sample.js。新手引导是否已看过只记录在该浏览器当前站点，不写入一键包。可从顶栏问号重看。审阅区“批量改名”“重新编号”带有文字标签。
 

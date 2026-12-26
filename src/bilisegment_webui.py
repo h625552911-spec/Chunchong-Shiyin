@@ -51,6 +51,7 @@ from .bilisegment_core import (
 from .bilisegment_service import load_config
 from .ced_assist import Scores
 from .local_store import exclusive, publish
+from . import review_finish
 from .agent_review import read_notes
 from .song_review import recognize_clip, review_flags, sanitize_review
 from .virtual_media import Media, VirtualMedia, clip_input, join_id, valid_members
@@ -194,7 +195,7 @@ class FileRegistry:
         recursive = bool(config.get("recursive", False))
         # Legacy configs keep their fixed input source, including its profile bindings.
         auto_input = config.get("webui-auto-input", True)
-        input_files = find_media_files(INPUT_DIR, recursive=recursive) if auto_input else []
+        input_files = discover_originals(INPUT_DIR, recursive) if auto_input else []
         external_found, source_summaries = external_files_and_sources(recursive)
         all_source_summaries = ([input_source_summary(len(input_files))] if auto_input else []) + source_summaries
         found = [(path, "input", "input") for path in input_files]
@@ -321,6 +322,7 @@ class JobStore:
     def __init__(self, directory: Path | None = None) -> None:
         self.directory = directory
         self._jobs: dict[str, dict[str, Any]] = {}
+        self._submission = threading.Lock()
         self._lock = threading.Lock()
         self._exit_pending = False
         self._writes = 0
@@ -375,6 +377,20 @@ class JobStore:
                 self._writes -= 1
 
     def create(self, kind: str, worker: Callable[[str], dict[str, Any]], **metadata: Any) -> str:
+        # Serialize job admission, including the CLI and a second preview process.
+        with exclusive(self.directory / "submit.lock") if self.directory else self._submission:
+            keys = set(metadata.get("fileIds") or [metadata.get("fileId")])
+            for job in self.list():
+                if job["status"] not in {"queued", "running"} or "finish" not in {kind, job["kind"]}:
+                    continue
+                busy = set(job.get("fileIds") or [job.get("fileId")])
+                if keys & busy or any((keys.intersection(j["fileIds"]) and j["id"] in busy)
+                                      or (busy.intersection(j["fileIds"]) and j["id"] in keys)
+                                      for j in read_joins()):
+                    raise WebUIError("录播或关联分卷正在处理中，请等待任务完成。")
+            return self._create(kind, worker, **metadata)
+
+    def _create(self, kind: str, worker: Callable[[str], dict[str, Any]], **metadata: Any) -> str:
         job_id = uuid.uuid4().hex
         now = time.time()
         with self._lock:
@@ -753,6 +769,16 @@ def save_external_sources(sources: list[dict[str, Any]]) -> None:
     save_json(EXTERNAL_SOURCES_PATH, {"version": 3, "sources": ordered, "updated": time.time()})
 
 
+def discover_originals(directory: Path, recursive: bool) -> list[Path]:
+    root, recycle = directory.resolve(), RECYCLE_DIR.resolve()
+    originals = []
+    for path in find_media_files(directory, recursive=recursive):
+        resolved = path.resolve()
+        if not path.is_symlink() and resolved.is_relative_to(root) and not resolved.is_relative_to(recycle):
+            originals.append(resolved)
+    return originals
+
+
 def scan_external_source(source: dict[str, Any], *, recursive: bool) -> tuple[list[Path], dict[str, Any]]:
     source_type = str(source.get("type", "file"))
     path = normalize_source_path(Path(str(source.get("path", ""))))
@@ -770,10 +796,10 @@ def scan_external_source(source: dict[str, Any], *, recursive: bool) -> tuple[li
         if not path.exists() or not path.is_dir():
             summary["status"] = "missing"
             return [], summary
-        files = find_media_files(path, recursive=recursive)
+        files = discover_originals(path, recursive)
         summary["mediaCount"] = len(files)
-        return [item.resolve() for item in files], summary
-    if not path.exists() or not path.is_file():
+        return files, summary
+    if not path.exists() or not path.is_file() or path.is_relative_to(RECYCLE_DIR.resolve()):
         summary["status"] = "missing"
         return [], summary
     if path.suffix.lower() not in DEFAULT_MEDIA_EXTENSIONS:
@@ -886,6 +912,118 @@ def profile_path() -> Path:
 
 def joins_path() -> Path:
     return EXTERNAL_SOURCES_PATH.with_name("webui-joins.json")
+
+
+def reviewed_path() -> Path:
+    return EXTERNAL_SOURCES_PATH.with_name("webui-reviewed.json")
+
+
+def finish_plan(key: str) -> dict:
+    if not isinstance(key, str) or not re.fullmatch("[a-f0-9]{24}", key):
+        raise WebUIError("请从素材库选择录播。")
+    available = {row["id"] for row in FILES.refresh()}
+    source = FILES.get(key)
+    virtual = isinstance(source, VirtualMedia)
+    ids = list(source.ids) if virtual else [key]
+    paths = source.paths if virtual else (source,)
+    volumes = []
+    for file_id, path in zip(ids, paths):
+        stamp = review_finish.identity(path)
+        if (path.suffix.lower() not in DEFAULT_MEDIA_EXTENSIONS or FILES.get(file_id) != path
+                or path.is_relative_to(RECYCLE_DIR.resolve()) or path.is_relative_to(CACHE_DIR.resolve())):
+            raise WebUIError("只支持素材库中的原始录播。")
+        volumes.append({"id": file_id, "path": str(path), "size": stamp[2], "identity": stamp})
+    marks = review_finish.marked(reviewed_path())
+    shared = [j for j in read_joins() if j["id"] != key and set(j["fileIds"]).intersection(ids)]
+    return {"fileId": key, "name": source.name, "virtual": virtual, "volumes": volumes,
+            "marked": key in marks, "shared": [j["name"] for j in shared],
+            "covered": [j["name"] for j in shared if not virtual and j["id"] in marks
+                        and j["id"] in available],
+            "recycle": str(RECYCLE_DIR), "size": sum(v["size"] for v in volumes)}
+
+
+def finish_preview(payload: dict) -> dict:
+    if set(payload) != {"fileId"}:
+        raise WebUIError("仅接受一个素材编号。")
+    plan = finish_plan(payload["fileId"])
+    volumes = [{k: v for k, v in row.items() if k != "identity"} for row in plan["volumes"]]
+    return {**plan, "volumes": volumes, "revision": review_finish.signature(plan)}
+
+
+def checked_finish_plan(key: str, revision: str) -> dict:
+    plan = finish_plan(key)
+    if revision != review_finish.signature(plan):
+        raise WebUIError("原片、引用关系或审阅状态已变化，请重新核对。")
+    return plan
+
+
+def finish_worker(job_id: str, key: str, revision: str, action: str) -> dict:
+    plan = checked_finish_plan(key, revision)
+    volumes = plan["volumes"]
+    sizes = [v["size"] for v in volumes]
+    action_name = "回收" if action == "recycle" else "删除"
+    if plan["shared"] or action not in {"recycle", "delete"}:
+        raise WebUIError("存在共享分卷或操作无效，未处理原片。")
+
+    def progress(index, copied):
+        done = sum(sizes[:index-1]) + copied
+        JOBS.update(job_id, phase="finish", progress=int(95 * done / max(1, plan["size"])),
+                    message=f"正在{action_name}原片 {index}/{len(volumes)}")
+
+    @contextmanager
+    def commit():
+        # Long cross-drive copies must not lock unrelated workspaces. Validate again under the lock.
+        with exclusive(EXTERNAL_SOURCES_PATH.with_suffix(".lock")):
+            checked_finish_plan(key, revision)
+            yield
+            try:
+                if plan["virtual"]:
+                    save_json(joins_path(), {"version": 1, "items": [j for j in read_joins() if j["id"] != key]})
+                # Unregister exact file sources only. Never remove their parent folders or other recordings.
+                paths = {Path(row["path"]) for row in volumes}
+                sources = load_external_sources()
+                removed = {s["id"] for s in sources if s["type"] == "file" and Path(s["path"]) in paths}
+                if removed:
+                    profiles = profile_data()["profiles"]
+                    if any(removed.intersection(p["sourceIds"]) for p in profiles):
+                        for profile in profiles:
+                            profile["sourceIds"] = [sid for sid in profile["sourceIds"] if sid not in removed]
+                        streamer_profiles.write(profile_path(), profiles)
+                    save_external_sources([s for s in sources if s["id"] not in removed])
+                review_finish.set_mark(reviewed_path(), key, False)
+            except (OSError, RuntimeError, ValueError):
+                logging.exception("Originals already handled, could not update library")
+                result["warning"] = "原片已处理，但素材库登记更新失败，请刷新后检查来源与整场。"
+
+    result = {"fileId": key, "action": action, "count": len(volumes), "size": plan["size"]}
+    folder = review_finish.dispose(plan, RECYCLE_DIR if action == "recycle" else None, progress, commit)
+    if folder:
+        result["folder"] = str(folder)
+    return result
+
+
+def finish_review(payload: dict) -> dict:
+    key, action = payload.get("fileId"), payload.get("action")
+    revision = payload.get("revision")
+    if (set(payload) - {"fileId", "action", "revision", "confirmation"} or
+            action not in ("mark", "reopen", "recycle", "delete") or not isinstance(revision, str)):
+        raise WebUIError("请选择完成审阅方式并核对原片。")
+    with exclusive(EXTERNAL_SOURCES_PATH.with_suffix(".lock")):
+        plan = checked_finish_plan(key, revision)
+        if action in {"mark", "reopen"}:
+            if plan["covered"] and not plan["marked"]:
+                raise WebUIError("此卷随整场标记，请在对应整场中恢复待审阅。")
+            review_finish.set_mark(reviewed_path(), key, action == "mark")
+            return {"reviewed": action == "mark"}
+        if plan["shared"]:
+            raise WebUIError("原片仍被以下虚拟整场引用，请先解除相关合并：" + "、".join(plan["shared"]))
+        if payload.get("confirmation") != ("永久删除" if action == "delete" else "移至回收目录"):
+            raise WebUIError("尚未确认原片处理，未执行操作。")
+        keys = list(dict.fromkeys([key, *(v["id"] for v in plan["volumes"])]))
+        job_id = JOBS.create("finish", lambda job: finish_worker(job, key, revision, action),
+                             fileId=key, fileIds=keys, recycled=action == "recycle",
+                             title=f"{'回收' if action == 'recycle' else '删除'}原片：{plan['name']}")
+        return {"jobId": job_id}
 
 
 def read_joins() -> list[dict]:
@@ -1129,7 +1267,11 @@ def files_payload() -> dict[str, Any]:
     files = library["files"]
     available = {row["id"] for row in files}
     library["joins"] = [{**item, "offline": item["id"] not in available} for item in read_joins()]
+    reviewed = review_finish.marked(reviewed_path())
+    covered = {k for join in library["joins"] if join["id"] in reviewed and not join["offline"]
+               for k in join["fileIds"]}
     for item in files:
+        item["reviewed"] = item["id"] in reviewed or item["id"] in covered
         if not item["hasDraft"]:
             continue
         try:
@@ -2929,7 +3071,10 @@ def cut_worker(
         if isinstance(source, VirtualMedia) or FILES.get(file_id) != source or not source.is_relative_to(INPUT_DIR.resolve()):
             raise WebUIError("原片已变化或不属于 input，未移动素材。")
         JOBS.update(job_id, phase="recycle", progress=95, message="正在将源文件移入 recycle")
-        recycled_to = str(move_to_recycle(source, RECYCLE_DIR))
+        with exclusive(EXTERNAL_SOURCES_PATH.with_suffix(".lock")):
+            if any(file_id in j["fileIds"] for j in read_joins()):
+                raise WebUIError("原片被虚拟整场引用，已保留原片。请通过整场的「完成审阅」处理。")
+            recycled_to = str(move_to_recycle(source, RECYCLE_DIR))
     return {
         "fileId": file_id,
         "outputs": [asdict(segment) | {"duration": segment.duration} for segment in output],
@@ -3105,6 +3250,15 @@ class WebUIHandler(BaseHTTPRequestHandler):
             self.send_json(create_join(self.read_json()), HTTPStatus.CREATED)
         elif method == "DELETE" and path.startswith("/api/joins/"):
             self.send_json(remove_join(path.rsplit("/", 1)[-1]))
+        elif method == "POST" and path in {"/api/review/plan", "/api/review/finish"}:
+            host = self.headers.get("Host")
+            if (host not in {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
+                    or self.headers.get("Origin") != f"http://{host}"
+                    or self.headers.get_content_type() != "application/json"
+                    or self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"):
+                raise WebUIError("请从本机工作台完成审阅。")
+            payload = self.read_json(4096)
+            self.send_json(finish_preview(payload) if path.endswith("/plan") else finish_review(payload))
         elif method == "POST" and path == "/api/sources/browse-files":
             with DIALOG_LOCK:
                 from tkinter import filedialog
@@ -3211,7 +3365,9 @@ class WebUIHandler(BaseHTTPRequestHandler):
             overwrite = bool(payload.get("overwrite", False))
             move_source = bool(payload.get("moveSource", False))
             if move_source and (isinstance(source, VirtualMedia) or not source.is_relative_to(INPUT_DIR.resolve())):
-                raise WebUIError("外部素材只读，不支持移至项目 recycle。")
+                raise WebUIError("导出不能移动外部或虚拟录播，请单独使用「完成审阅」。")
+            if move_source and any(file_id in j["fileIds"] for j in read_joins()):
+                raise WebUIError("原片被虚拟整场引用，不能随导出移动。")
             pseudo_hires = bool(payload.get("pseudoHires", False))
             export_formats = validate_export_formats(payload.get("exportFormats"), pseudo_hires=pseudo_hires)
             filename_fields = validate_filename_fields(payload.get("filenameFields"))
@@ -3268,6 +3424,13 @@ class WebUIHandler(BaseHTTPRequestHandler):
             self.send_json({"jobId": job_id}, HTTPStatus.ACCEPTED)
         elif method == "POST" and path == "/api/jobs/open-folder":
             job = JOBS.get(str(self.read_json().get("jobId")))
+            if job["kind"] == "finish" and job["status"] == "completed" and job["result"].get("folder"):
+                directory = Path(job["result"]["folder"]).resolve()
+                if directory.parent != RECYCLE_DIR.resolve() or not directory.is_dir():
+                    raise WebUIError("回收目录已不存在。")
+                os.startfile(str(directory))
+                self.send_json({"ok": True})
+                return
             if job["kind"] not in EXPORT_JOB_KINDS or job["status"] != "completed":
                 raise WebUIError("该任务没有可打开的导出目录。")
             directory = Path(job["result"]["outputs"][0]["output_file"]).parent.resolve()
@@ -3360,7 +3523,7 @@ class WebUIHandler(BaseHTTPRequestHandler):
             logging.debug("client disconnected while handling %s %s", method, self.path)
         except JoinCompatibilityError as exc:
             self.send_json({"error": str(exc), "code": "incompatible_volumes"}, HTTPStatus.BAD_REQUEST)
-        except WebUIError as exc:
+        except (WebUIError, review_finish.FinishError) as exc:
             self.send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
         except FileNotFoundError:
             self.send_json({"error": "文件不存在。"}, HTTPStatus.NOT_FOUND)

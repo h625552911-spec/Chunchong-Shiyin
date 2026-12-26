@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/assets/guide.css">
   <script defer src="/assets/icons.js"></script>
   <script defer src="/assets/studio.js"></script>
+  <script defer src="/assets/finish.js"></script>
   <script defer src="/assets/joins.js"></script>
   <script defer src="/assets/profiles.js"></script>
   <script defer src="/assets/cursors.js"></script>
@@ -60,6 +61,7 @@
       <div class="bar filters">
         <label class="search"><i data-icon="Search"></i><input id="search" type="search" placeholder="搜索录播名称或路径" aria-label="搜索素材"></label>
         <select id="statusFilter" aria-label="处理状态">
+          <option value="unreviewed" selected>待审阅</option><option value="reviewed">已审阅</option>
           <option value="">全部状态</option><option value="new">未分段</option><option value="draft">有草稿</option>
           <option value="pending">待核对</option><option value="failed">失败</option>
           <option value="virtual">虚拟整场</option>
@@ -68,7 +70,7 @@
         <button id="resumeLast" class="subtle" hidden><i data-icon="Play"></i>继续上次审阅</button>
         <button id="manageJoins" class="flat" aria-haspopup="dialog"><i data-icon="Files"></i><span>虚拟合并</span></button>
       </div>
-      <div class="file-head file-grid"><input type="checkbox" id="selectAllFiles" aria-label="全选当前列表"><span>录播名称</span><span>大小</span><span>修改日期</span><span>状态</span><span></span></div>
+      <div class="file-head file-grid"><input type="checkbox" id="selectAllFiles" aria-label="全选当前列表"><span>录播名称</span><span>大小</span><span>修改日期</span><span>状态</span><span>审阅</span></div>
       <div id="fileList"></div>
       <div id="batch" class="bar" hidden><b id="batchSummary"></b><span class="fill"></span>
         <button id="joinFiles" aria-haspopup="dialog"><i data-icon="Files"></i>虚拟合并</button>
@@ -90,6 +92,7 @@
       <button id="analysisPreset" class="flat" title="草稿的分段参数" data-icon="SlidersHorizontal" hidden></button>
       <button id="analyzeButton"><i data-icon="AudioLines"></i><span id="analyzeText">智能分段</span></button>
       <button id="openExport" class="primary"><i data-icon="FolderOutput"></i>整体导出</button>
+      <button id="finishReview" aria-haspopup="dialog"><i data-icon="Check"></i><span>完成审阅</span></button>
     </div>
     <div class="workspace">
       <div class="preview">
@@ -207,6 +210,21 @@
     </div>
   </section>
 </main>
+<dialog id="finishDialog" aria-labelledby="finishTitle">
+  <div class="bar"><h2 class="fill" id="finishTitle">完成审阅</h2><button data-close data-icon="X" title="关闭"></button></div>
+  <div class="bar finish-summary"><b id="finishName" class="fill"></b><span id="finishSize"></span></div>
+  <div id="finishVolumes"></div>
+  <div id="finishBlock" class="warn" hidden></div>
+  <fieldset id="finishChoices" aria-label="原片处理">
+    <label><input type="radio" name="finishAction" value="mark" checked><span><b id="markTitle">仅标记已审阅</b><small id="markDetail"></small></span></label>
+    <label><input type="radio" name="finishAction" value="recycle"><span><b>移至回收目录</b><small id="recycleDetail"></small></span></label>
+    <label><input type="radio" name="finishAction" value="delete"><span><b class="bad">彻底删除</b><small>删除磁盘上的原片，不进系统回收站，无法撤回。</small></span></label>
+  </fieldset>
+  <p id="finishNote"></p>
+  <label id="deleteChallenge" hidden>请输入「永久删除」确认<input id="deletePhrase" autocomplete="off" spellcheck="false"></label>
+  <p id="finishError" class="bad" role="alert" hidden></p>
+  <div class="bar"><span class="fill"></span><button data-close>取消</button><button id="finishApply" class="primary">标记已审阅</button></div>
+</dialog>
 <dialog id="joinDialog" aria-labelledby="joinTitle">
   <div class="bar"><h2 id="joinTitle">虚拟合并</h2><span class="fill"></span><button class="flat" data-close data-icon="X" title="关闭"></button></div>
   <div id="joinEditor" hidden>

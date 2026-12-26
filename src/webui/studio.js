@@ -89,7 +89,7 @@ function fileJobStatus(id) {
   for (const job of jobs) {
     const item = job.items?.find(row => row.fileId === id);
     if (item) return item.status === "failed" ? "失败" : "";
-    if (jobIsActive(job)) return job.kind === "preview" ? "预览中" : job.kind.startsWith("analyze") ?
+    if (jobIsActive(job)) return job.kind === "finish" ? "处理中" : job.kind === "preview" ? "预览中" : job.kind.startsWith("analyze") ?
       (job.currentFileId && job.currentFileId !== id ? "排队中" : "分段中") : "导出中";
     if (["failed","interrupted"].includes(job.status)) return "失败";
     if (job.kind.startsWith("analyze")) return "";
@@ -104,13 +104,14 @@ function visibleFiles() {
   return state.files.filter(f => (!profiles.filter || f.profileId === profiles.filter) &&
     (!studio.source || (f.sourceIds || [f.sourceId]).includes(studio.source)) &&
     (!q || (f.name + " " + f.displayPath + " " + (profileOf(f)?.name || "")).toLocaleLowerCase().includes(q)) &&
-    (!status || ({new: !f.hasDraft, draft: f.hasDraft, virtual: !!f.parts, pending: f.pending, failed: f.draftError || fileJobStatus(f.id) === "失败"})[status]))
+    (!status || ({unreviewed: !f.reviewed, reviewed: f.reviewed, new: !f.hasDraft, draft: f.hasDraft,
+      virtual: !!f.parts, pending: !f.reviewed && f.pending, failed: f.draftError || fileJobStatus(f.id) === "失败"})[status]))
     .sort((a,b) => sort === "name" ? a.name.localeCompare(b.name, "zh-CN", {numeric: true}) :
       sort === "latest" ? b.modified - a.modified : a.modified - b.modified);
 }
 
 function updateSelectAllControl() {
-  const files = studio.visible || [];
+  const files = (studio.visible || []).filter(f => !fileHasActiveJob(f.id, ["finish"]));
   const selected = files.filter(f => state.checkedFileIds.has(f.id));
   const total = selected.length;
   $("selectAllFiles").disabled = !files.length || state.busy;
@@ -130,7 +131,7 @@ function renderFiles() {
   const firstRun = !state.files.length && !state.sources.length && !profiles.rows.length && !studio.joins?.length;
   $("library").classList.toggle("first-run",firstRun);
   $("firstRecording").hidden = !firstRun;
-  const allowed = new Set(files.map(file => file.id));
+  const allowed = new Set(files.filter(f => !fileHasActiveJob(f.id, ["finish"])).map(file => file.id));
   for (const key of state.checkedFileIds) if (!allowed.has(key)) state.checkedFileIds.delete(key);
   $("libraryCount").textContent = files.length;
   $("resumeLast").hidden = !files.some(f => f.id === studio.last);
@@ -144,7 +145,7 @@ function renderFiles() {
     const label = status || (f.pending ? `${f.pending} 待核对` : f.hasDraft ? `草稿 · ${f.segmentCount} 段` : f.hasPreview ? "有预览" : "未分段");
     const selected = state.checkedFileIds.has(f.id);
     const audio = /\.(mp3|wav|flac|ogg|m4a|aac|opus)$/i.test(f.name);
-    return `<div class="file-grid file-row ${selected ? 'checked' : ''}" data-id="${f.id}">
+    return `<div class="file-grid file-row ${selected ? 'checked' : ''}" data-id="${f.id}" ${fileHasActiveJob(f.id, ["finish"]) ? "inert" : ""}>
       <input type="checkbox" class="batch-check" aria-label="选择 ${escapeHtml(f.name)}" ${selected ? "checked" : ""}>
       <button class="flat file-open" title="${escapeHtml(f.displayPath)}">
         <span class="media-icon ${f.parts ? "virtual" : audio ? "sound" : ""}">${icon(f.parts ? "Files" : audio ? "Music2" : "Film")}</span>
@@ -153,7 +154,9 @@ function renderFiles() {
       <span class="file-size">${formatBytes(f.size)}</span>
       <span class="file-date">${new Date(f.modified*1000).toLocaleDateString("zh-CN")}</span>
       <span class="status ${status ? status === "失败" || f.draftError ? "bad" : "live" : f.pending ? "warn" : f.hasDraft ? "good" : ""}">${label}</span>
-      <button class="flat enter" title="${f.hasDraft ? "继续审阅" : "打开素材"}">${icon("ChevronRight")}</button></div>`;
+      <button class="flat finish-row ${f.reviewed ? "done" : ""}" aria-haspopup="dialog"
+        title="${f.reviewed ? "已审阅 · 管理原片或恢复待审阅" : "完成审阅"}" ${fileHasActiveJob(f.id, ["finish"]) ? "disabled" : ""}>
+        ${icon("Check")}<span>${f.reviewed ? "已审阅" : "完成审阅"}</span></button></div>`;
   }).join("") || `<div class="empty">${icon(state.files.length ? "Search" : "Inbox")}<strong>${state.files.length ? "没有符合条件的录播" : "素材库为空"}</strong>
     <button id="emptyAction">${state.files.length ? "显示全部素材" : "选择录播文件"}</button></div>`;
 }
@@ -178,9 +181,10 @@ async function addSources(method) {
   } finally { setBusy(false); }
 }
 
-function resetFilters() {
+function resetFilters(status = "unreviewed") {
   profiles.filter = "";
-  studio.source = $("statusFilter").value = $("search").value = "";
+  studio.source = $("search").value = "";
+  $("statusFilter").value = status;
   state.checkedFileIds.clear();
 }
 
@@ -209,7 +213,7 @@ function renderJobPanel() {
   const failures = job => (job?.items || []).filter(i => i.status === "failed").length;
   const failed = failures(jobs[0]);
   const lastStatus = {failed:"任务失败", interrupted:"任务中断"};
-  $("jobTitle").textContent = current ? `${current.kind.startsWith("cut") ? "导出" : current.kind === "preview" ? "预览" : "分段"} ${current.progress}%` :
+  $("jobTitle").textContent = current ? `${current.kind === "finish" ? "原片" : current.kind.startsWith("cut") ? "导出" : current.kind === "preview" ? "预览" : "分段"} ${current.progress}%` :
     failed ? `${failed} 项失败` : lastStatus[jobs[0]?.status] || "任务";
   $("jobProgress").style.width = current ? current.progress + "%" : "0";
   $("openJobs").title = current?.message || "任务记录";
@@ -223,6 +227,7 @@ function renderJobPanel() {
       ${items.map(i => `<p class="${i.error ? 'bad' : ''}">${tags[i.status]} · ${escapeHtml(i.name)} ${escapeHtml(i.error || "")}</p>`).join("")}
       ${retry ? `<button data-resume="${job.id}" ${analysisJobRunning()?"disabled":""}>继续未完成项</button>` : ""}
       ${job.kind.startsWith("cut") && job.status === "completed" ? `<button data-open="${job.id}">打开导出目录</button>` : ""}
+      ${job.kind === "finish" && job.status === "completed" && job.recycled ? `<button data-open="${job.id}">打开回收目录</button>` : ""}
       </article>`;
   }).join("") || '<p>暂无任务</p>';
 }
@@ -243,6 +248,8 @@ function updateStudioControls() {
   }
   for (const key of ["browseFiles","pasteButton","refreshFiles","saveSettings","applySettings","resetSettings"]) $(key).disabled = state.busy;
   $("openExport").disabled = locked || !state.segments.length;
+  $("finishReview").disabled = locked || fileHasActiveJob(state.selected?.id, ["finish"]);
+  $("finishReview").querySelector("span").textContent = state.selected?.reviewed ? "已审阅" : "完成审阅";
   $("analysisPreset").hidden = !state.draftSettings;
   $("analysisPreset").disabled = !!locked;
   $("analyzeButton").disabled ||= !!studio.loading;
@@ -433,7 +440,8 @@ function openExport(id = null) {
   $("defaultOutput").textContent = "使用当前预设：" + profileDirectory();
   resetRisk();
   $("openFolder").hidden = true;
-  $("moveSource").closest("label").hidden = !!id || state.selected.sourceType !== "input";
+  $("moveSource").closest("label").hidden = !!id || state.selected.sourceType !== "input" ||
+    studio.joins?.some(join => join.fileIds?.includes(state.selected.id));
   const clips = exportRows();
   $("exportTitle").textContent = id ? `导出第 ${clips[0].sequence} 段` : `整体导出 · ${clips.length} 段`;
   const pending = clips.filter(pendingReview).length;
@@ -668,14 +676,16 @@ function bindStudio() {
   for (const id of ["search","statusFilter","sortOrder"]) $(id).oninput = renderFiles;
   $("overwriteDrafts").onchange = updateSelectAllControl;
   bindJoins();
+  bindFinishReview();
   $("fileList").onclick = guarded(async event => {
     if (event.target.id === "emptyAction") {
       if (!state.files.length) return addSources("files");
-      resetFilters(); renderSources(); renderFiles();
+      resetFilters(""); renderSources(); renderFiles();
       return;
     }
     const row = event.target.closest(".file-row");
     if (!row || state.busy) return;
+    if (event.target.closest(".finish-row")) return openFinishReview(row.dataset.id);
     if (event.target.matches("input")) {
       if (event.target.checked) state.checkedFileIds.add(row.dataset.id);
       else state.checkedFileIds.delete(row.dataset.id);

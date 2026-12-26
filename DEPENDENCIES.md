@@ -1,4 +1,4 @@
-# 春虫拾音 1.0.0 · Windows x64 依赖索引
+# 春虫拾音 1.0.1 · Windows x64 依赖索引
 
 第 2 次打包。`SHA256SUMS.txt` 列出同一下载位置各附件的实际 SHA-256。第三方许可、二进制依赖和来源请同时查阅 [THIRD-PARTY.md](THIRD-PARTY.md)、[DISTRIBUTION.md](DISTRIBUTION.md) 及运行包内的 `licenses/`。下表只汇总 Python 原始元数据，个别库的补充许可在 `licenses/python-packages/`，不得把元数据当作独立授权。
 

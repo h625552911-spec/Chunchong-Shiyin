@@ -1,4 +1,4 @@
-# 春虫拾音 1.0.0 · 第三方组件
+# 春虫拾音 1.0.1 · 第三方组件
 
 本项目的 [MPL 2.0](LICENSE) 不代替第三方条款。[品牌图形](BRANDING.md)另行处理。以下区分源码和便携包；对许可证的简述不替代原文，也不表示取得了任何服务、模型或二进制的额外授权。
 
@@ -11,7 +11,7 @@
 
 ## Windows x64 便携包
 
-以下对应1.0.0 第 2 次打包，工具链版本、来源、指纹、配套源码与未解决项见[分发说明](DISTRIBUTION.md)和[核查记录](RELEASE-AUDIT.md)。[组件索引](DEPENDENCIES.md)列出 Python 版本及关键文件哈希。
+以下对应 1.0.1，沿用 1.0.0 公开测试版的第三方运行时，工具链版本、来源、指纹、配套源码与未解决项见[分发说明](DISTRIBUTION.md)和[核查记录](RELEASE-AUDIT.md)。[组件索引](DEPENDENCIES.md)列出 Python 版本及关键文件哈希。
 
 - [Python](https://www.python.org/) 3.11.5：见 python/LICENSE.txt、[Microsoft 运行库条件](WINDOWS-RUNTIME.txt)、`licenses/python-runtime/` 和 `licenses/python-packages/`。Python 库版本见 licenses/runtime-versions.txt，各依赖许可见 python/Lib/site-packages 中相应的 dist-info 或库目录。
 - [inaSpeechSegmenter](https://pypi.org/project/inaSpeechSegmenter/0.7.14/) 0.7.14：主项目 MIT，见 `python/Lib/site-packages/inaSpeechSegmenter-0.7.14.dist-info/LICENSE`。`remote_utils.py` 已调整为优先加载本地模型。`sidekit_mfcc.py` 为 SIDEKIT 代码，LGPL-3.0-or-later；`features_vbx.py` 使用 Apache-2.0；`pyannote_viterbi.py` 另有 CNRS 的 MIT 声明。[模型附件](https://github.com/ina-foss/inaSpeechSegmenter/releases/tag/models)与上游两个早期 MIT 包中的权重相同，按包级依据保留原声明；不宣称另有权重专项授权。证据、原版源码、补丁、LGPL/GPL 正文和替换说明见 `licenses/ina/`。

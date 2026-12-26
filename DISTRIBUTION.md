@@ -1,11 +1,11 @@
-# 春虫拾音 1.0.0 · Windows x64 分发说明
+# 春虫拾音 1.0.1 · Windows x64 分发说明
 
-本说明对应第 2 次打包，不能用来给早期 ZIP 补签授权。自有源码按 [MPL 2.0](LICENSE) 提供；[品牌](BRANDING.md)、[第三方组件](THIRD-PARTY.md)分别处理。具体查证范围与剩余疑点见[核查记录](RELEASE-AUDIT.md)。本说明不是第三方授权书。
+本说明对应 1.0.1，第三方运行时与 1.0.0 公开测试版相同，不能用来给早期 ZIP 补签授权。自有源码按 [MPL 2.0](LICENSE) 提供；[品牌](BRANDING.md)、[第三方组件](THIRD-PARTY.md)分别处理。具体查证范围与剩余疑点见[核查记录](RELEASE-AUDIT.md)。本说明不是第三方授权书。
 
 ## 同一下载位置要提供什么
 
-- **普通用户只需** `Chunchong-Shiyin-1.0.0-Windows-x64.zip`。包含应用源码、独立 Python、FFmpeg、FFprobe、Node.js、INA 和 CED-Tiny、许可文本及各项通知。首次使用需阅读 [Windows 运行库条件](WINDOWS-RUNTIME.txt)，同意后再运行；不采集个人信息。仅自动化使用请先单独运行 `accept-runtime-terms.bat`，不要让 Agent 代替用户接受。
-- **发布者同时提供** `Chunchong-Shiyin-1.0.0-source.zip`、`Python-third-party-sources.zip`、`FFmpeg-core-source.zip`、`FFmpeg-deps-A.zip`、`FFmpeg-deps-B.zip`。随下载页标出这五份免费源码的入口、Windows 条件、核查说明和 `SHA256SUMS.txt`。群文件、网盘等也要确保每位接收者有同等访问权，不额外收费、无需请求授权才能获取源码；保存同版材料，不要只贴私有仓库或临时 CI 链接。发布前先复核下文和核查记录的开放项。
+- **普通用户只需** `Chunchong-Shiyin-1.0.1-Windows-x64.zip`。包含应用源码、独立 Python、FFmpeg、FFprobe、Node.js、INA 和 CED-Tiny、许可文本及各项通知。首次使用需阅读 [Windows 运行库条件](WINDOWS-RUNTIME.txt)，同意后再运行；不采集个人信息。仅自动化使用请先单独运行 `accept-runtime-terms.bat`，不要让 Agent 代替用户接受。
+- **发布者同时提供** `Chunchong-Shiyin-1.0.1-source.zip`、`Python-third-party-sources.zip`、`FFmpeg-core-source.zip`、`FFmpeg-deps-A.zip`、`FFmpeg-deps-B.zip`。随下载页标出这五份免费源码的入口、Windows 条件、核查说明和 `SHA256SUMS.txt`。群文件、网盘等也要确保每位接收者有同等访问权，不额外收费、无需请求授权才能获取源码；保存同版材料，不要只贴私有仓库或临时 CI 链接。发布前先复核下文和核查记录的开放项。
 - FFmpeg/FFprobe 由独立进程调用，二进制未改，不将其链接到本项目。参见 [GPLv3 第 1、6 条](https://spdx.org/licenses/GPL-3.0-only.html) 和 [FFmpeg 说明](https://ffmpeg.org/legal.html)。保留 LGPL 相关库的修改、替换、重新链接及为调试修改所需的逆向工程权利。第三方许可不改为 MPL；校验值仅用于核对发布副本。
 - 不要重压日用目录。不得随包分发已确认记录、个人数据、`music/node_modules`、`music/optional` 或 npm。可选联网识歌由最终用户授权后从上游取用，须另行确认服务及组件的使用条件。
 

@@ -168,6 +168,13 @@ function beginJobPolling(jobId, label, metadata = {}) {
 }
 
 async function handleCompletedJob(job, label, { blocking = true } = {}) {
+  if (job.kind === "finish") {
+    await refreshFiles();
+    const result = job.result;
+    const message = result.folder ? `已移入回收目录：${result.folder}` : "已彻底删除原片";
+    showResult(result.warning || `${message} · ${result.count} 个文件 · ${formatBytes(result.size)}`, !!result.warning);
+    return;
+  }
   if (job.kind === "analyze") {
     await refreshFiles();
     const fileId = job.result?.fileId;
@@ -558,6 +565,7 @@ function redoDraft() {
 
 async function selectFile(fileId) {
   if (state.busy || studio.loading) return;
+  if (fileHasActiveJob(fileId, ["finish"])) return showResult("正在处理这份原片，请稍候。");
   const file = state.files.find(f => f.id === fileId);
   if (!file) return;
   studio.loading = true;
@@ -897,6 +905,7 @@ async function pollJob(jobId, label, { blocking = true } = {}) {
         return job;
       }
       if (job.status === "failed" || job.status === "interrupted") {
+        if (job.kind === "finish") await refreshFiles();
         if (blocking) setBusy(false);
         const error = new Error(job.items?.find(i => i.error)?.error || job.error || job.message || "任务失败。");
         if (!blocking) showResult(`${label}失败：${error.message}`, true);
