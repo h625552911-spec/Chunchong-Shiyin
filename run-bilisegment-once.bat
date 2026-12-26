@@ -2,6 +2,8 @@
 rem SPDX-License-Identifier: MPL-2.0
 setlocal
 cd /d "%~dp0"
+call accept-runtime-terms.bat
+if errorlevel 1 exit /b %errorlevel%
 set "PATH=%~dp0bin;%PATH%"
 set "PYTHONNOUSERSITE=1"
 set "KERAS_HOME=%~dp0python\.keras"

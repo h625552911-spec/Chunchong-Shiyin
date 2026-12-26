@@ -1,10 +1,12 @@
-# 春虫拾音 1.0.0（内部候选包）
+# 春虫拾音 1.0.0（Windows x64）
 
 <img src="src/webui/chunchong.png" width="96" height="96" alt="春虫拾音">
 
 春虫拾音是一款在本机运行的录播切片工作台。把一场演出里的歌挑出来，听一遍，修好入点和出点，再带着歌名和草稿一起保存。
 
-**本机试用**：将当前候选目录内的 `Chunchong-Shiyin-1.0.0-Windows-x64.zip` 完整解压到可写的短路径后，双击 `start-webui.bat`。GitHub 的 **Code → Download ZIP** 只下载源码，不含运行环境和模型。无需解压另附的 FFmpeg 源码材料。
+**开始使用**：只需将发布目录中的 `Chunchong-Shiyin-1.0.0-Windows-x64.zip` 完整解压到可写的短路径后，双击 `start-webui.bat`。GitHub 的 **Code → Download ZIP** 只下载源码，不含运行环境和模型。无需下载另附的源码材料。
+
+首次启动会显示 [Windows 运行库使用条件](WINDOWS-RUNTIME.txt)，仅适用于随 Python 提供的 Microsoft 代码。请先阅读，同意按 Y，退出按 N。确认仅保存在当前解压目录，不联网、不等于允许联网识歌。只使用 CLI 或 MCP 时请先手动运行 `accept-runtime-terms.bat`。
 
 **想开发或接入 Agent？** 这里有 WebUI、Python 源码、CLI、MCP、默认配置和测试。参见 [本地开发](#本地开发)、[自动化接口](AGENT-API.md) 和 [第三方组件](THIRD-PARTY.md)。
 
@@ -22,7 +24,7 @@
 
 Windows x64 便携包自带 Python 3.11、离线依赖、Node.js 24.24.0 LTS 和 FFmpeg/ffprobe 8.1 分支（n8.1.4-49-gaa9f7a5289）。预览、分段、本地复核和导出无需联网。
 
-本次群测包不含第三方指纹库。仅在用户同意联网且有可识别任务时，首次由用户电脑直连 registry.npmjs.org 下载 ncm-audio-recognize 1.3.0 原包（约 110 KB）。程序校验原包 SHA512 和必要文件 SHA256，仅保存到 music/optional/ncm-audio-recognize-1.3.0。无需 npm，不执行 npm install。
+Windows 一键包不含第三方指纹库。仅在用户同意联网且有可识别任务时，首次由用户电脑直连 registry.npmjs.org 下载 ncm-audio-recognize 1.3.0 原包（约 110 KB）。程序校验原包 SHA512 和必要文件 SHA256，仅保存到 music/optional/ncm-audio-recognize-1.3.0。无需 npm，不执行 npm install。
 
 查歌时只向网易云发送本机生成的短音频指纹，不上传素材或账号信息。下载、校验或查询失败时跳过识歌，保留分段草稿。需重新下载时，退出程序后移走上述版本目录再重试。
 

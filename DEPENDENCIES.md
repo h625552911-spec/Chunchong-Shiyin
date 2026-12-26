@@ -1,8 +1,8 @@
-# Windows x64 1.0.0 旧群测包：历史依赖及许可索引
+# 春虫拾音 1.0.0 · Windows x64 依赖索引
 
-**历史快照，不是当前版本清单。** 当前候选包复用原 Python 环境与模型，已替换 FFmpeg、FFprobe、Node 及对应许可，移除下表全部 82 个预装 npm 实例。当前运行时、指纹组件和分发材料见 [DISTRIBUTION.md](DISTRIBUTION.md)。
+第 2 次打包。`SHA256SUMS.txt` 列出同一下载位置各附件的实际 SHA-256。第三方许可、二进制依赖和来源请同时查阅 [THIRD-PARTY.md](THIRD-PARTY.md)、[DISTRIBUTION.md](DISTRIBUTION.md) 及运行包内的 `licenses/`。下表只汇总 Python 原始元数据，个别库的补充许可在 `licenses/python-packages/`，不得把元数据当作独立授权。
 
-此表对应压缩包 SHA-256 `993dbdf6dd53043f9388a6ba21a9d2f9cdc3479b7e2c57cf2035dd79a7bf8e61`。仅记录包内的版本、项目声明及随附材料位置。**存在文件不代表许可完整，缺少独立文本也不等于没有许可**。文件级例外、样例数据和二进制组件另见[核查记录](RELEASE-AUDIT.md)。
+`licenses/python-packages/distribution.json` 是此次实际打包清单。初始核查清单（files.json）另包含未打包的 45 件演示数据、41 件 AFM 和 1 件非本项目使用的图像演示分类器；Python 模块、声音模型、分段与导出功能均保留。本包不是通用 Python 开发环境，不提供完整的科学计算包样例集。
 
 ## Python：69 个分发包
 
@@ -20,7 +20,7 @@
 | `contourpy` | 1.3.2 | BSD License | `contourpy-1.3.2.dist-info/LICENSE` |
 | `cryptography` | 48.0.0 | Apache-2.0 OR BSD-3-Clause | `cryptography-48.0.0.dist-info/licenses/LICENSE`<br>`cryptography-48.0.0.dist-info/licenses/LICENSE.APACHE`<br>`cryptography-48.0.0.dist-info/licenses/LICENSE.BSD` |
 | `cycler` | 0.12.1 | BSD License | `cycler-0.12.1.dist-info/LICENSE` |
-| `flatbuffers` | 25.12.19 | Apache 2.0 | 未发现独立文本，见核查记录 |
+| `flatbuffers` | 25.12.19 | Apache 2.0 | 补充：`licenses/python-packages/upstream/flatbuffers.txt` |
 | `fonttools` | 4.62.1 | MIT | `fonttools-4.62.1.dist-info/licenses/LICENSE`<br>`fonttools-4.62.1.dist-info/licenses/LICENSE.external` |
 | `gast` | 0.4.0 | BSD 3-Clause | `gast-0.4.0.dist-info/LICENSE` |
 | `google-auth` | 2.50.0 | Apache 2.0 | `google_auth-2.50.0.dist-info/licenses/LICENSE` |
@@ -31,7 +31,7 @@
 | `idna` | 3.4 | BSD License | `idna-3.4.dist-info/LICENSE.md` |
 | `ImageIO` | 2.37.3 | BSD-2-Clause | `imageio-2.37.3.dist-info/licenses/LICENSE` |
 | `inaSpeechSegmenter` | 0.7.14 | MIT | `inaSpeechSegmenter-0.7.14.dist-info/LICENSE`<br>`inaSpeechSegmenter/sidekit_mfcc.py`<br>`inaSpeechSegmenter/features_vbx.py`<br>`inaSpeechSegmenter/pyannote_viterbi.py` |
-| `keras` | 2.13.1 | Apache 2.0 | 未发现独立文本，见核查记录 |
+| `keras` | 2.13.1 | Apache 2.0 | 补充：`licenses/python-packages/upstream/keras.txt` |
 | `kiwisolver` | 1.5.0 | BSD License | `kiwisolver-1.5.0.dist-info/licenses/LICENSE` |
 | `lazy-loader` | 0.5 | BSD-3-Clause | `lazy_loader-0.5.dist-info/licenses/LICENSE.md` |
 | `libclang` | 18.1.1 | Apache License 2.0 | `libclang-18.1.1.dist-info/LICENSE.TXT` |
@@ -66,9 +66,9 @@
 | `sortedcontainers` | 2.4.0 | Apache 2.0 | `sortedcontainers-2.4.0.dist-info/LICENSE` |
 | `soundfile` | 0.13.1 | BSD 3-Clause License | `soundfile-0.13.1.dist-info/LICENSE`<br>`_soundfile_data/COPYING` |
 | `tensorboard` | 2.13.0 | Apache 2.0 | `tensorboard-2.13.0.dist-info/LICENSE` |
-| `tensorboard-data-server` | 0.7.2 | Apache 2.0 | 未发现独立文本，见核查记录 |
-| `tensorflow` | 2.13.1 | Apache 2.0 | 未发现独立文本，见核查记录 |
-| `tensorflow-estimator` | 2.13.0 | Apache 2.0 | 未发现独立文本，见核查记录 |
+| `tensorboard-data-server` | 0.7.2 | Apache 2.0 | 补充：`licenses/python-packages/upstream/tensorboard-data-server.txt` |
+| `tensorflow` | 2.13.1 | Apache 2.0 | 补充：`licenses/python-packages/upstream/tensorflow.txt` |
+| `tensorflow-estimator` | 2.13.0 | Apache 2.0 | 补充：`licenses/python-packages/upstream/tensorflow-estimator.txt` |
 | `tensorflow-intel` | 2.13.1 | Apache 2.0 | `tensorflow_intel-2.13.1.dist-info/LICENSE` |
 | `tensorflow-io-gcs-filesystem` | 0.31.0 | Apache Software License | `tensorflow_io_gcs_filesystem-0.31.0.dist-info/LICENSE` |
 | `termcolor` | 3.3.0 | MIT | `termcolor-3.3.0.dist-info/licenses/COPYING.txt` |
@@ -80,94 +80,9 @@
 | `wheel` | 0.47.0 | MIT | `wheel-0.47.0.dist-info/licenses/LICENSE.txt` |
 | `wrapt` | 2.1.2 | BSD-2-Clause | `wrapt-2.1.2.dist-info/licenses/LICENSE` |
 
-## Node：82 个安装实例
+## 独立工具和模型
 
-按 `music/node_modules/` 下的包目录和嵌套 `node_modules` 扫描，路径相对此目录。`safe-buffer` 安装两次，分别列出。两个用于模块模式切换的子目录清单不是独立包。声明来自实际 `package.json`，`README` 补充项单列；其中 `mp3` 声明 GPL v2、`aac` 声明 LGPL v3 或后续版本。
-
-| 包名 | 版本 | 包声明 | 包内材料 |
-| --- | --- | --- | --- |
-| `@babel/runtime` | 7.23.7 | MIT | `@babel/runtime/LICENSE` |
-| `aac` | 0.1.3 | LGPL | `aac/LICENSE`<br>`aac/README.md` |
-| `abc` | 0.5.1 | 未声明 | 未发现独立文本，见核查记录 |
-| `accepts` | 1.3.8 | MIT | `accepts/LICENSE` |
-| `alac` | 0.1.0 | Apache-2.0 | `alac/README.md` |
-| `array-flatten` | 1.1.1 | MIT | `array-flatten/LICENSE` |
-| `automation-events` | 4.0.25 | MIT | `automation-events/LICENSE` |
-| `av` | 0.4.9 | MIT | `av/README.md` |
-| `body-parser` | 1.20.1 | MIT | `body-parser/LICENSE` |
-| `bytes` | 3.1.2 | MIT | `bytes/LICENSE` |
-| `call-bind` | 1.0.5 | MIT | `call-bind/LICENSE` |
-| `coffee-script` | 1.7.1 | MIT | `coffee-script/LICENSE` |
-| `coffeeify` | 0.6.0 | MIT | `coffeeify/LICENSE` |
-| `safe-buffer` | 5.2.1 | MIT | `content-disposition/node_modules/safe-buffer/LICENSE` |
-| `content-disposition` | 0.5.4 | MIT | `content-disposition/LICENSE` |
-| `content-type` | 1.0.5 | MIT | `content-type/LICENSE` |
-| `convert-source-map` | 0.3.5 | MIT | `convert-source-map/LICENSE` |
-| `cookie-signature` | 1.0.6 | MIT | `cookie-signature/Readme.md` |
-| `cookie` | 0.5.0 | MIT | `cookie/LICENSE` |
-| `debug` | 2.6.9 | MIT | `debug/LICENSE` |
-| `define-data-property` | 1.1.1 | MIT | `define-data-property/LICENSE` |
-| `depd` | 2.0.0 | MIT | `depd/LICENSE` |
-| `destroy` | 1.2.0 | MIT | `destroy/LICENSE` |
-| `ee-first` | 1.1.1 | MIT | `ee-first/LICENSE` |
-| `encodeurl` | 1.0.2 | MIT | `encodeurl/LICENSE` |
-| `escape-html` | 1.0.3 | MIT | `escape-html/LICENSE` |
-| `etag` | 1.8.1 | MIT | `etag/LICENSE` |
-| `safe-buffer` | 5.2.1 | MIT | `express/node_modules/safe-buffer/LICENSE` |
-| `express` | 4.18.2 | MIT | `express/LICENSE` |
-| `finalhandler` | 1.2.0 | MIT | `finalhandler/LICENSE` |
-| `flac` | 0.3.0 | 未声明 | 未发现独立文本，见核查记录 |
-| `forwarded` | 0.2.0 | MIT | `forwarded/LICENSE` |
-| `fresh` | 0.5.2 | MIT | `fresh/LICENSE` |
-| `fsa` | 0.5.1 | 未声明 | 未发现独立文本，见核查记录 |
-| `function-bind` | 1.1.2 | MIT | `function-bind/LICENSE` |
-| `get-intrinsic` | 1.2.2 | MIT | `get-intrinsic/LICENSE` |
-| `gopd` | 1.0.1 | MIT | `gopd/LICENSE` |
-| `has-property-descriptors` | 1.0.1 | MIT | `has-property-descriptors/LICENSE` |
-| `has-proto` | 1.0.1 | MIT | `has-proto/LICENSE` |
-| `has-symbols` | 1.0.3 | MIT | `has-symbols/LICENSE` |
-| `hasown` | 2.0.0 | MIT | `hasown/LICENSE` |
-| `http-errors` | 2.0.0 | MIT | `http-errors/LICENSE` |
-| `iconv-lite` | 0.4.24 | MIT | `iconv-lite/LICENSE` |
-| `inherits` | 2.0.4 | ISC | `inherits/LICENSE` |
-| `ipaddr.js` | 1.9.1 | MIT | `ipaddr.js/LICENSE` |
-| `media-typer` | 0.3.0 | MIT | `media-typer/LICENSE` |
-| `merge-descriptors` | 1.0.1 | MIT | `merge-descriptors/LICENSE` |
-| `methods` | 1.1.2 | MIT | `methods/LICENSE` |
-| `mime-db` | 1.52.0 | MIT | `mime-db/LICENSE` |
-| `mime-types` | 2.1.35 | MIT | `mime-types/LICENSE` |
-| `mime` | 1.6.0 | MIT | `mime/LICENSE` |
-| `mkdirp` | 0.3.5 | MIT | `mkdirp/LICENSE` |
-| `mp3` | 0.1.0 | GPL | `mp3/README.md` |
-| `ms` | 2.0.0 | MIT | `ms/license.md` |
-| `ncm-audio-recognize` | 1.3.0 | ISC | 未发现独立文本，见核查记录 |
-| `negotiator` | 0.6.3 | MIT | `negotiator/LICENSE` |
-| `object-inspect` | 1.13.1 | MIT | `object-inspect/LICENSE` |
-| `on-finished` | 2.4.1 | MIT | `on-finished/LICENSE` |
-| `parseurl` | 1.3.3 | MIT | `parseurl/LICENSE` |
-| `path-to-regexp` | 0.1.7 | MIT | `path-to-regexp/LICENSE` |
-| `proxy-addr` | 2.0.7 | MIT | `proxy-addr/LICENSE` |
-| `qs` | 6.11.0 | BSD-3-Clause | `qs/LICENSE.md` |
-| `range-parser` | 1.2.1 | MIT | `range-parser/LICENSE` |
-| `raw-body` | 2.5.1 | MIT | `raw-body/LICENSE` |
-| `regenerator-runtime` | 0.14.1 | MIT | `regenerator-runtime/LICENSE` |
-| `safer-buffer` | 2.1.2 | MIT | `safer-buffer/LICENSE` |
-| `ms` | 2.1.3 | MIT | `send/node_modules/ms/license.md` |
-| `send` | 0.18.0 | MIT | `send/LICENSE` |
-| `serve-static` | 1.15.0 | MIT | `serve-static/LICENSE` |
-| `set-function-length` | 1.1.1 | MIT | `set-function-length/LICENSE` |
-| `setprototypeof` | 1.2.0 | ISC | `setprototypeof/LICENSE` |
-| `side-channel` | 1.0.4 | MIT | `side-channel/LICENSE` |
-| `statuses` | 2.0.1 | MIT | `statuses/LICENSE` |
-| `through` | 2.3.8 | MIT | `through/LICENSE.APACHE2`<br>`through/LICENSE.MIT` |
-| `toidentifier` | 1.0.1 | MIT | `toidentifier/LICENSE` |
-| `tslib` | 2.6.2 | 0BSD | `tslib/CopyrightNotice.txt`<br>`tslib/LICENSE.txt` |
-| `type-is` | 1.6.18 | MIT | `type-is/LICENSE` |
-| `unpipe` | 1.0.0 | MIT | `unpipe/LICENSE` |
-| `utils-merge` | 1.0.1 | MIT | `utils-merge/LICENSE` |
-| `vary` | 1.1.2 | MIT | `vary/LICENSE` |
-| `web-audio-api-cjs` | 0.2.4 | MIT | `web-audio-api-cjs/LICENSE` |
-| `web-audio-api` | 0.2.2 | MIT | `web-audio-api/LICENSE` |
+Node.js 24.24.0 原版运行时，未预装 npm 模块。仅经用户授权时按需获取 ncm-audio-recognize@1.3.0。FFmpeg 和 FFprobe 版本 n8.1.4-49-gaa9f7a5289-20261225。下列摘要用于核对原版，允许替换的库不受此表限制。
 
 ## 关键文件指纹
 
@@ -175,15 +90,13 @@
 
 | 包内相对路径 | SHA-256 |
 | --- | --- |
-| `bin/ffmpeg.exe` | `7b6c9796f3525653bbb85cbf6bf9db4f9c72efa955d8608c37e7e35189b1cc15` |
-| `bin/ffprobe.exe` | `0790588776d433402ec504c948d8a69260904250cd601c175ee04c95d2721c9c` |
-| `bin/node.exe` | `a49f9e852f80cfc00ddcd75dcfccbe2987672f78dcbf7f5454a832479c77f448` |
+| `bin/ffmpeg.exe` | `e54a23bd04378cb34755e025c146e67f4660ee5ab516038cfa5b11957bb218dc` |
+| `bin/ffprobe.exe` | `3fb40bcc307a1a93bad821b9692ef187f4c71db6f7cb490ed91cd99da4738820` |
+| `bin/node.exe` | `48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e` |
 | `python/python.exe` | `5be4ea9f930ff31f567d0505d76fe86ad6ffe8ee50f81e2739a142829f19a10d` |
 | `models/ced-tiny/model.onnx` | `3890f227660be71886ff48633d11a731993e0206db8a486781412c28a0873435` |
 | `models/ced-tiny/config.json` | `3a060c57c28b8138cf66bbab2c0dcab79f07c871b600f52a06f2652bf3cad2bd` |
 | `python/Lib/site-packages/inaSpeechSegmenter/models/keras_speech_music_cnn.hdf5` | `14379ba71352d8981bc24a15c069c84cf6f78ff2ffe7377d43b32465ebd06e01` |
-| `music/node_modules/ncm-audio-recognize/src/afp.wasm` | `8064415bb66e45410e88877f07cd007a3ae62ebf463aac13c159a8f13e4c8fe8` |
-| `music/node_modules/ncm-audio-recognize/src/sandbox.bundle.cjs` | `ac81ef0d783e9048c5eebcaac0b367d330149d72aa1a6d8f2f30fb99e3ad46b3` |
 | `python/Lib/site-packages/inaSpeechSegmenter/remote_utils.py` | `4ffddf232210822b4fb81666e93bdc919b7e2c6fdf4944f64a47583ab01bdfee` |
-| `licenses/node-LICENSE.txt` | `ba325815d3df8819bebaf37cad67d6e1f82271e1e4a1189b53abd28e261977d6` |
-| `licenses/FFmpeg-GPLv3.txt` | `0b383d5a63da644f628d99c33976ea6487ed89aaa59f0b3257992deac1171e6b` |
+| `licenses/node-LICENSE.txt` | `64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6` |
+| `licenses/FFmpeg-GPLv3.txt` | `8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903` |

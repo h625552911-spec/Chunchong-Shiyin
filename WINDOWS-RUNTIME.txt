@@ -1,0 +1,17 @@
+春虫拾音 1.0.0 Windows x64 | Microsoft 可分发代码使用及转分发条件
+
+适用范围仅为所附 Windows Python 运行时内的 Microsoft 可分发代码，包括随附的 vcruntime140.dll、vcruntime140_1.dll 以及链接进可执行文件和扩展的相关 Microsoft 代码。版权归 Microsoft Corporation 及相应权利人所有。本条件不限制 Python 本身、在其上运行的程序或独立开源组件按各自许可享有的权利。
+
+使用者和转分发者须同意以下条件；如不同意，请勿使用或转分发所附 Microsoft 代码：
+
+1. 仅将所附 Microsoft 代码作为本应用在 Windows 上运行的组成部分使用。这不授予提取后单独再发布、更改或再许可 Microsoft 代码的权利。不得删除、遮挡或更改版权、商标、专利或其他权利声明。
+2. 不得以 Microsoft 商标命名应用，或暗示应用由 Microsoft 提供或认可。不得将相关代码用于恶意、欺骗性或非法程序。
+3. 除适用法律或相关开源许可明确要求允许的范围外，不得对 Microsoft 代码进行逆向工程、反编译、反汇编或规避其技术限制。不得更改或散发其源代码使其受强制公开源码或允许修改的许可约束。
+4. 仅在拥有相应授权时，才可将未改动的正式版目标代码随提供实质性主要功能的应用一起转分发；不得分发预览、预发布、测试或不可再分发版本。须保留随附许可和本条件，并要求所有后续分发者和外部最终用户同意对 Microsoft 代码的保护不低于适用的 Microsoft 许可要求。
+5. 须遵守适用的出口管制及其他法律。上述条件不排除适用法律禁止排除的任何权利，也不替代或扩大 Microsoft 的实际授权。
+
+请同时阅读 Windows-crtlicense.txt 和 python/LICENSE.txt 中的 Windows 附加条件。
+Microsoft 官方说明：
+https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution
+https://visualstudio.microsoft.com/license-terms/vs2022-ga-community/
+本中文文本为本包的下游保护条件，不是 Microsoft 官方许可译本。

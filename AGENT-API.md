@@ -1,4 +1,6 @@
-# 春虫拾音 1.0.0 · 本机自动化接口（内部候选包）
+# 春虫拾音 1.0.0 · 本机自动化接口（Windows x64）
+
+首次使用 Windows 便携包，用户须先手动启动 WebUI 或 `accept-runtime-terms.bat` 阅读并确认 [Windows 运行库使用条件](WINDOWS-RUNTIME.txt)。未确认时 `ocs.bat` 和 `start-mcp.bat` 只在 stderr 提示并以状态 2 退出，不占用协议 stdin，不自动同意。代理不得代替用户决定。
 
 首次使用请在素材库或通过 `ocs.bat add` 登记录播。新包的 `webui-auto-input: false` 同时作用于工作台、CLI 和 MCP 的素材列表。旧配置未声明此项时保留自动发现 input。MCP 服务标识为 `chunchong-shiyin`，保留已有 `ocs_` 工具名、草稿和交接格式。
 
@@ -8,7 +10,7 @@
 
 CLI 的 `analyze` 和 `resume` 默认离线。仅在用户同意后传入 `--recognize`，该参数同时允许按需下载指纹库和联网查歌。MCP 始终离线，不下载指纹库。
 
-本次群测包不含第三方指纹库。仅在用户同意联网且有可识别任务时，首次由用户电脑直连 registry.npmjs.org 下载 ncm-audio-recognize 1.3.0 原包（约 110 KB）。程序校验原包 SHA512 和必要文件 SHA256，仅保存到 music/optional/ncm-audio-recognize-1.3.0。无需 npm，不执行 npm install。
+Windows 一键包不含第三方指纹库。仅在用户同意联网且有可识别任务时，首次由用户电脑直连 registry.npmjs.org 下载 ncm-audio-recognize 1.3.0 原包（约 110 KB）。程序校验原包 SHA512 和必要文件 SHA256，仅保存到 music/optional/ncm-audio-recognize-1.3.0。无需 npm，不执行 npm install。
 
 查歌时只向网易云发送本机生成的短音频指纹，不上传素材或账号信息。下载、校验或查询失败时跳过识歌，保留分段草稿。需重新下载时，退出程序后移走上述版本目录再重试。
 
