@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MPL-2.0
+# The WebUI starts with a blank library. CLI jobs still use input and output.
+input-dir: input
+webui-auto-input: false
+outdir: ""
+report-dir: data
+recycle-dir: recycle
+log-file: logs/bilisegment.log
+recursive: false
+audio-only: false
+
+# Local segmentation: INA + CED-Tiny
+batch-size: 128
+energy-ratio: 0.02
+max-segment-length: 600
+min-music-length: 40
+final-min-length: 60
+connect-gap: 10
+start-padding: 1
+end-padding: 4
+
+# Browser controls and optional online recognition (consent requested separately).
+webui-seek-step: 0.2
+webui-undo-history-limit: 20
+music-recognition-enabled: true
+music-recognition-concurrency: 2
+low-spec-preview-video-maxrate-kbps: 700
+overwrite: false
+keep-input: false

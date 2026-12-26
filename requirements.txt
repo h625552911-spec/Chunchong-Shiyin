@@ -1,0 +1,6 @@
+# Also supplies onnxruntime-gpu (includes the CPU provider used by CED-Tiny).
+inaSpeechSegmenter==0.7.14
+pyyaml==6.0.1
+scikit-image==0.26.0
+# Already bundled with scikit-image; validates local wallpaper files.
+pillow==12.2.0

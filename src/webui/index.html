@@ -1,0 +1,403 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>春虫拾音 · 录播工作台</title>
+  <link rel="icon" href="/assets/chunchong.ico">
+  <link rel="apple-touch-icon" href="/assets/chunchong.png">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/skins.css">
+  <link rel="stylesheet" href="/assets/guide.css">
+  <script defer src="/assets/icons.js"></script>
+  <script defer src="/assets/studio.js"></script>
+  <script defer src="/assets/joins.js"></script>
+  <script defer src="/assets/profiles.js"></script>
+  <script defer src="/assets/cursors.js"></script>
+  <script defer src="/assets/skins.js"></script>
+  <script defer src="/assets/insights.js"></script>
+  <script defer src="/assets/guide-topics.js"></script>
+  <script defer src="/assets/guide.js"></script>
+  <script defer src="/assets/guide-sample.js"></script>
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+<div class="art-frame" aria-hidden="true"><div id="workspaceArt"></div></div>
+<header class="top">
+  <div class="brand"><img src="/assets/chunchong.png" alt="" width="38" height="38"><strong>春虫拾音</strong></div>
+  <nav aria-label="主工作区">
+    <button data-page="library" aria-current="page"><i data-icon="Library"></i>素材库</button>
+    <button data-page="review" disabled><i data-icon="PanelsTopLeft"></i>审阅</button>
+    <button data-page="export" disabled><i data-icon="FolderOutput"></i>导出</button>
+    <button data-page="settings"><i data-icon="SlidersHorizontal"></i>设置</button>
+  </nav>
+  <span id="serverBadge"></span>
+  <button id="openGuide" class="flat" title="新手引导" aria-label="新手引导" aria-haspopup="dialog"><i data-icon="CircleQuestionMark"></i><span>新手引导</span></button>
+  <button id="openSkin" class="flat" title="界面皮肤" data-icon="Palette" aria-haspopup="dialog"></button>
+  <button id="openJobs" class="subtle" aria-label="任务记录"><i data-icon="ListChecks"></i><span id="jobTitle">任务</span><span id="jobProgress"></span></button>
+</header>
+<main>
+  <section id="library" class="page">
+    <aside>
+      <div class="bar"><h2>主播工作区</h2><button id="refreshFiles" class="flat" title="刷新素材库" data-icon="RefreshCw"></button><button id="newProfile" class="flat" title="新建主播工作区" data-icon="Plus"></button></div>
+      <div class="library-tree">
+        <div id="profileList"></div>
+        <details id="sourceTree" open><summary>素材来源</summary><div id="sourceList"></div></details>
+      </div>
+      <button id="pasteButton" class="subtle" title="粘贴路径"><i data-icon="ClipboardPaste"></i><span>粘贴路径</span></button>
+    </aside>
+    <div class="library-content">
+      <div id="firstRecording" hidden>
+        <img src="/assets/chunchong.png" alt="" width="106" height="106">
+        <h1>添加第一份录播</h1>
+      </div>
+      <div class="bar heading">
+        <h1 id="folderTitle">全部素材</h1><span id="libraryCount" class="count"></span><button id="profileShortcut" class="subtle" hidden><i data-icon="SlidersHorizontal"></i><span></span></button><span class="fill"></span>
+        <button id="browseFiles"><i data-icon="Files"></i>选择文件</button>
+        <button id="browseSourceFolderButton" class="primary"><i data-icon="FolderPlus"></i>添加文件夹</button>
+      </div>
+      <div class="bar filters">
+        <label class="search"><i data-icon="Search"></i><input id="search" type="search" placeholder="搜索录播名称或路径" aria-label="搜索素材"></label>
+        <select id="statusFilter" aria-label="处理状态">
+          <option value="">全部状态</option><option value="new">未分段</option><option value="draft">有草稿</option>
+          <option value="pending">待核对</option><option value="failed">失败</option>
+          <option value="virtual">虚拟整场</option>
+        </select>
+        <select id="sortOrder" aria-label="排序"><option value="latest">最近修改</option><option value="earliest">最早修改</option><option value="name">名称排序</option></select>
+        <button id="resumeLast" class="subtle" hidden><i data-icon="Play"></i>继续上次审阅</button>
+        <button id="manageJoins" class="flat" aria-haspopup="dialog"><i data-icon="Files"></i><span>虚拟合并</span></button>
+      </div>
+      <div class="file-head file-grid"><input type="checkbox" id="selectAllFiles" aria-label="全选当前列表"><span>录播名称</span><span>大小</span><span>修改日期</span><span>状态</span><span></span></div>
+      <div id="fileList"></div>
+      <div id="batch" class="bar" hidden><b id="batchSummary"></b><span class="fill"></span>
+        <button id="joinFiles" aria-haspopup="dialog"><i data-icon="Files"></i>虚拟合并</button>
+        <label><input type="checkbox" id="overwriteDrafts">覆盖已有草稿</label>
+        <button class="primary" id="batchAnalyzeButton"><i data-icon="AudioLines"></i>批量分段</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="review" class="page" hidden>
+    <div class="bar recording">
+      <button id="backLibrary" class="flat" title="返回素材库" data-icon="ArrowLeft"></button>
+      <div class="file-title"><b id="selectedName"></b><span id="selectedMeta"></span></div>
+      <button id="saveState" class="flat"></button>
+      <button id="importDraftButton"><i data-icon="FileUp"></i>导入草稿</button>
+      <button id="exportDraftButton"><i data-icon="FileDown"></i>导出草稿</button>
+      <input id="draftFileInput" type="file" accept=".json,application/json" hidden>
+      <button id="previewButton">准备预览</button>
+      <button id="analysisPreset" class="flat" title="草稿的分段参数" data-icon="SlidersHorizontal" hidden></button>
+      <button id="analyzeButton"><i data-icon="AudioLines"></i><span id="analyzeText">智能分段</span></button>
+      <button id="openExport" class="primary"><i data-icon="FolderOutput"></i>整体导出</button>
+    </div>
+    <div class="workspace">
+      <div class="preview">
+        <div class="screen">
+          <div id="audioInfo"><i data-icon="Music2"></i><b id="audioTitle"></b><canvas id="audioWave" aria-label="音频总览"></canvas></div>
+          <video id="mediaPlayer" controls preload="metadata"></video>
+          <div id="emptyPlayer">尚未准备预览</div>
+          <div id="mediaStatus" hidden></div>
+        </div>
+        <div class="transport bar">
+          <button id="previousSegmentButton" class="flat" title="上一曲" data-icon="SkipBack"></button>
+          <button id="nextSegmentButton" class="flat" title="下一曲" data-icon="SkipForward"></button>
+          <span id="timeReadout" class="time">00:00:00 / 00:00:00</span>
+          <span id="volumeIndex" class="time good" hidden></span>
+          <input type="range" id="sessionSeek" step="0.01" min="0" aria-label="整场进度" hidden>
+          <span class="fill"></span>
+          <label class="switch"><input type="checkbox" id="skipTalkToggle">跳过杂谈</label>
+        </div>
+      </div>
+      <div class="queue">
+        <div class="bar queue-head">
+          <button id="segmentCount" class="flat" aria-pressed="true"></button>
+          <button id="pendingOnly" class="flat" aria-pressed="false"></button>
+          <button id="localReview" class="flat" aria-pressed="false">本地复核</button>
+          <button id="reviewNext" class="flat" title="下一处待核对" data-icon="ChevronLast"></button>
+          <span class="fill"></span>
+          <div class="queue-tools">
+            <button id="tableMode" title="批量修改序号、歌名和源文件名"><i data-icon="SquarePen"></i><span>批量改名</span></button>
+            <button id="renumberSegmentsButton" title="按开始时间重新编号全部选段"><i data-icon="ListOrdered"></i>重新编号</button>
+          </div>
+        </div>
+        <div id="segmentRows"></div>
+        <div id="insightRows" hidden></div>
+        <div id="queueInfo" class="bar"></div>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="bar ruler">
+        <button id="undoButton" class="flat" title="撤回 (Ctrl+Z)" data-icon="Undo2"></button>
+        <button id="redoButton" class="flat" title="重做 (Ctrl+Y)" data-icon="Redo2"></button>
+        <button id="addSegmentButton"><i data-icon="Plus"></i>新增选段</button>
+        <button id="setInPointButton" title="当前光标设为入点">设入点</button>
+        <button id="setOutPointButton" title="当前光标设为出点">设出点</button>
+        <span id="detailRangeReadout" class="time"></span><span class="fill"></span>
+        <div class="bar zoom">
+          <button id="zoomOutButton" class="flat" title="缩小时间轴" data-icon="Minus"></button>
+          <input id="zoomRange" type="range" min="1" max="80" value="1" step="any" aria-label="时间轴缩放">
+          <button id="zoomInButton" class="flat" title="放大时间轴" data-icon="Plus"></button>
+          <span id="zoomValueReadout" class="time"></span>
+        </div>
+        <div class="bar presets">
+          <button class="flat zoom-preset" data-duration="full">全长</button><button class="flat zoom-preset" data-duration="1800">30 分</button><button class="flat zoom-preset" data-duration="600">10 分</button><button class="flat zoom-preset" data-duration="300">5 分</button><button class="flat zoom-preset" data-duration="60">1 分</button>
+          <button class="flat" id="fitSegment" title="适配当前选段" data-icon="ScanLine"></button>
+        </div>
+      </div>
+      <canvas id="overviewCanvas" aria-label="全长波形"></canvas>
+      <div id="detailWrap"><canvas id="detailCanvas" aria-label="局部波形"></canvas><div id="segmentLayer"></div><div id="detailPlayhead" class="playhead"></div></div>
+      <input type="range" id="panRange" min="0" step="0.1" value="0" aria-label="横向移动时间轴">
+    </div>
+    <div id="inspector">
+      <div id="evidence"></div>
+      <div class="bar clip-fields">
+        <label>序号<input data-field="sequence" maxlength="32"></label>
+        <label>歌名<input data-field="name" placeholder="未命名" maxlength="120"></label>
+        <label>源文件名<input data-field="sourceName" maxlength="160"></label>
+        <label>入点<input data-field="start" class="time"></label>
+        <label>出点<input data-field="end" class="time"></label>
+        <button id="deleteClip" class="danger" data-icon="Trash2" title="删除本段"></button>
+        <button id="confirmClip"><i data-icon="Check"></i><span>确认本段</span></button>
+        <button id="exportClip" class="primary"><i data-icon="FolderOutput"></i>导出本段</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="export" class="page scroll" hidden>
+    <div class="inner">
+      <div class="bar heading"><button id="backReview" title="返回审阅" class="flat" data-icon="ArrowLeft"></button><h1 id="exportTitle"></h1></div>
+      <p id="exportSummary"></p>
+      <div class="export-layout">
+        <form id="exportForm" onsubmit="return false">
+          <fieldset><legend>导出格式</legend><div class="choices">
+            <label><input type="checkbox" class="export-format" value="mp3">MP3</label><label><input type="checkbox" class="export-format" value="wav">WAV</label><label><input type="checkbox" class="export-format" value="mp4">MP4</label><label><input type="checkbox" class="export-format" value="flv">FLV</label><label><input type="checkbox" class="export-format" value="mkv-hires">MKV（伪HiRES）</label>
+          </div><small id="exportFormatHint">请选择至少一种导出格式</small></fieldset>
+          <fieldset><legend>文件名</legend><div class="choices">
+            <label><input type="checkbox" class="filename-field" value="sequence">序号</label>
+            <label><input type="checkbox" class="filename-field" value="name">歌名</label>
+            <label><input type="checkbox" class="filename-field" value="sourceName">源文件名</label>
+          </div><small id="filenameFieldHint">请至少选择一项</small></fieldset>
+          <fieldset><legend>本次导出目录</legend>
+            <div class="bar"><input id="exportDir" aria-label="本次导出目录" placeholder="请选择或输入导出目录" required><button type="button" id="browseOutputDirButton" title="选择导出目录" data-icon="FolderOpen"></button></div>
+            <button id="defaultOutput" type="button" class="flat"></button>
+          </fieldset>
+          <fieldset><legend>文件处理</legend><div class="choices">
+            <label><input type="checkbox" id="overwriteOutputs">覆盖已有输出</label>
+            <label><input type="checkbox" id="moveSource">原片移至项目 recycle</label>
+          </div></fieldset>
+        </form>
+        <section class="manifest"><h2 id="manifestTitle">预计写入</h2>
+          <p id="outputDirDisplay"></p><div id="planFiles"></div>
+          <div class="bar"><button id="openFolder" hidden><i data-icon="FolderOpen"></i>打开导出目录</button><span class="fill"></span>
+          <button class="primary" id="cutButton" disabled>开始导出</button></div>
+        </section>
+      </div>
+    </div>
+  </section>
+  <section id="settings" class="page scroll" hidden>
+    <div class="inner">
+      <div class="bar heading"><h1>工作台设置</h1><span class="fill"></span><button id="resetSettings"><i data-icon="RotateCcw"></i>恢复初始值</button>
+        <button id="applySettings">仅本次应用</button><button id="saveSettings" class="primary"><i data-icon="Save"></i>保存为默认</button>
+      </div>
+      <div class="bar profile-settings"><h2>界面皮肤</h2><span class="fill"></span><button id="globalSkin"><i data-icon="Palette"></i>全局外观</button></div>
+      <div class="bar profile-settings"><h2>主播工作区</h2><select id="settingsProfile" aria-label="选择主播工作区"></select><button id="manageProfile"><i data-icon="SlidersHorizontal"></i>管理</button></div>
+      <form id="settingsGrid" onsubmit="return false"></form>
+      <div class="bar maintenance"><h2>本机缓存</h2><span class="fill"></span><button id="clearCache" class="danger"><i data-icon="Trash2"></i>清理预览与分析缓存</button></div>
+    </div>
+  </section>
+</main>
+<dialog id="joinDialog" aria-labelledby="joinTitle">
+  <div class="bar"><h2 id="joinTitle">虚拟合并</h2><span class="fill"></span><button class="flat" data-close data-icon="X" title="关闭"></button></div>
+  <div id="joinEditor" hidden>
+    <label>整场名称<input id="joinName" maxlength="90" autocomplete="off"></label>
+    <div class="bar"><b>播放顺序</b><span class="fill"></span><small id="volumeCount"></small></div>
+    <div id="volumes"></div>
+    <div class="bar"><small>仅关联原分卷，整场使用独立草稿。</small><span class="fill"></span>
+      <button class="primary" id="createJoin"><i data-icon="Plus"></i><span>创建整场</span></button>
+    </div>
+  </div>
+  <div id="existingJoins"></div>
+  <div id="joinProblem" hidden>
+    <p id="joinReason" role="alert"></p>
+    <div class="bar">
+      <button id="reselectVolumes" type="button">重新选卷</button>
+      <button id="keepVolumes" type="button" class="primary">保留勾选并返回素材库</button>
+    </div>
+  </div>
+  <div id="joinError" class="bad" role="alert" hidden></div>
+</dialog>
+<dialog id="profileDialog" aria-labelledby="profileTitle">
+  <form id="profileForm">
+    <div class="bar"><h2 id="profileTitle">新建工作区</h2><span class="fill"></span><button type="button" data-close data-icon="X" title="关闭"></button></div>
+    <div class="profile-body">
+      <div class="bar profile-id">
+        <input id="profileName" aria-label="主播名称" maxlength="40" required placeholder="主播名称">
+        <div id="profileColors" class="bar" role="radiogroup" aria-label="主题色"></div>
+        <button type="button" id="profileSkin" hidden><i data-icon="Palette"></i>工作区皮肤</button>
+      </div>
+      <fieldset><legend>关联来源</legend><div id="profileSources"></div>
+        <button id="profileFolder" type="button" class="flat"><i data-icon="FolderPlus"></i>登记素材文件夹</button>
+      </fieldset>
+      <fieldset><legend>本机分段</legend>
+        <div class="profile-grid">
+          <label>本地复核偏好<select id="profileFocus"><option value="balanced">均衡</option><option value="vocal">歌声优先</option><option value="broad">宽松收录</option></select></label>
+          <div id="gapField"></div>
+        </div>
+        <details><summary>更多分段参数</summary><div id="profileModel" class="profile-grid"></div></details>
+      </fieldset>
+      <fieldset><legend>可选联网识歌</legend>
+        <div class="profile-grid">
+          <label>联网策略<select id="profileNetwork"><option value="inherit">跟随全局授权</option><option value="off">始终离线</option></select></label>
+          <label>并发数<input type="number" id="profileConcurrency" min="1" max="8" step="1"></label>
+        </div>
+      </fieldset>
+      <fieldset><legend>导出预设</legend>
+        <div class="bar"><input id="profileOut" maxlength="500" aria-label="工作区导出目录"><button type="button" id="profileOutBrowse" data-icon="FolderOpen" title="选择导出目录"></button></div>
+        <div class="choices" id="profileFormats"></div>
+        <div class="choices" id="profileFields"></div>
+      </fieldset>
+    </div>
+    <p id="profileError" role="alert" class="bad"></p>
+    <div class="bar profile-actions"><button type="button" id="removeProfile" class="flat bad" title="删除工作区" data-icon="Trash2"></button><span class="fill"></span><button type="button" data-close>取消</button><button class="primary" type="submit"><i data-icon="Save"></i>保存工作区</button></div>
+  </form>
+</dialog>
+<dialog id="skinPanel" aria-labelledby="skinTitle">
+  <form id="skinForm">
+    <div class="bar skin-header">
+      <i data-icon="Palette"></i><h2 id="skinTitle">界面皮肤</h2><span class="fill"></span>
+      <button type="button" class="flat" id="closeSkin" title="取消并关闭" data-icon="X"></button>
+    </div>
+    <div class="skin-body">
+      <label class="bar skin-target">应用范围<select id="skinScope"></select></label>
+      <div id="skinPreview" aria-label="皮肤预览">
+        <div id="previewArt" aria-hidden="true"></div>
+        <span class="bar"><img src="/assets/chunchong.png" width="24" height="24" alt=""><b id="skinName"></b></span>
+      </div>
+      <fieldset>
+        <legend>明暗模式</legend>
+        <div class="skin-modes">
+          <label><input type="radio" name="mode" value="inherit">跟随全局</label>
+          <label><input type="radio" name="mode" value="light"><i data-icon="Sun"></i>浅色</label>
+          <label><input type="radio" name="mode" value="dark"><i data-icon="Moon"></i>深色</label>
+          <label><input type="radio" name="mode" value="system"><i data-icon="Monitor"></i>系统</label>
+        </div>
+        <h3 class="skin-color-label">主题色</h3>
+        <div class="bar skin-palette">
+          <div id="skinColors" class="bar" role="group" aria-label="预设颜色"></div>
+          <label id="customPicker" title="自定义颜色"><i data-icon="Pipette"></i>
+            <input type="color" id="skinColor" aria-label="自定义颜色">
+          </label>
+          <input id="skinHex" type="text" aria-label="十六进制色值" maxlength="7" pattern="#[a-fA-F0-9]{6}" required spellcheck="false">
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>鼠标指针</legend>
+        <div class="skin-modes">
+          <label><input type="radio" name="cursor" value="inherit">跟随全局</label>
+          <label><input type="radio" name="cursor" value="system">系统默认</label>
+          <label><input type="radio" name="cursor" value="custom">自定义</label>
+        </div>
+        <div id="cursorControls" class="bar" hidden>
+          <input type="file" id="skinCursorFolder" hidden webkitdirectory multiple>
+          <input type="file" id="skinCursorFiles" hidden multiple accept=".cur,.ani,.png">
+          <button type="button" id="chooseCursorFolder"><i data-icon="FolderOpen"></i>选择文件夹</button>
+          <button type="button" id="chooseCursorFiles" title="CUR / ANI 首帧 / PNG，单个文件不超过 2 MB"><i data-icon="Files"></i>选择文件</button>
+          <span class="fill"></span>
+          <button type="button" id="removeCursors" class="flat bad" title="移除指针套装" data-icon="Trash2" hidden></button>
+        </div>
+        <small id="cursorName"></small>
+        <div id="cursorSamples" role="group" aria-label="指针预览" hidden></div>
+        <label id="cursorSizing" hidden>指针大小<input type="range" name="cursorSize" id="cursorSize" min="24" max="64"><output></output></label>
+      </fieldset>
+      <fieldset>
+        <legend>工作台背景</legend>
+        <div class="skin-modes">
+          <label><input type="radio" name="background" value="inherit">跟随全局</label>
+          <label><input type="radio" name="background" value="solid"><i data-icon="PaintBucket"></i>纯色</label>
+          <label><input type="radio" name="background" value="image"><i data-icon="Image"></i>自定义图片</label>
+        </div>
+        <div id="wallpaperControls" hidden>
+          <div class="bar">
+            <input type="file" id="skinFile" hidden accept="image/png,image/jpeg,image/webp">
+            <button type="button" id="chooseArt"><i data-icon="ImagePlus"></i><span>选择图片</span></button>
+            <small>PNG / JPG / WebP · 12 MB</small>
+            <span class="fill"></span>
+            <button type="button" id="removeArt" class="flat bad" data-icon="Trash2" title="移除图片"></button>
+          </div>
+          <div id="artParameters">
+            <label>审阅面板不透明度<input type="range" name="reviewOpacity" min="0" max="100"><output></output></label>
+            <label>图片浓度<input type="range" name="strength" min="0" max="100"><output></output></label>
+            <label>图片缩放<input type="range" name="zoom" min="100" max="200"><output></output></label>
+            <label>模糊程度<input type="range" name="blur" min="0" max="20"><output></output></label>
+            <label>水平位置<input type="range" name="x" min="0" max="100"><output></output></label>
+            <label>垂直位置<input type="range" name="y" min="0" max="100"><output></output></label>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+    <p id="skinError" role="alert" class="bad"></p>
+    <div class="bar skin-actions">
+      <button type="button" class="flat" id="resetSkin"><i data-icon="RotateCcw"></i>恢复默认</button>
+      <span class="fill"></span>
+      <button type="button" id="cancelSkin">取消</button>
+      <button type="submit" id="saveSkin" class="primary"><i data-icon="Check"></i>保存皮肤</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="presetDialog"><div class="bar"><h2>重新分段参数</h2><span class="fill"></span><button data-close data-icon="X" title="关闭"></button></div>
+  <p id="presetValues"></p>
+  <label><input type="checkbox" id="draftPreset">本场重新分段沿用草稿参数</label>
+</dialog>
+<dialog id="paste"><div class="bar"><h2>添加来源</h2><span class="fill"></span><button title="关闭" data-close data-icon="X"></button></div>
+  <textarea id="externalPaths" placeholder="文件或文件夹路径，每行一条" rows="6"></textarea>
+  <button id="addSourcesButton" class="primary">添加路径</button></dialog>
+<dialog id="jobPanel"><div class="bar"><h2>任务记录</h2><span class="fill"></span><button title="关闭" data-close data-icon="X"></button></div><div id="jobMessage"></div></dialog>
+<div id="resultPanel" role="status" hidden></div>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div id="guideMenu">
+    <div class="bar guide-heading">
+      <img src="/assets/chunchong.png" width="58" height="58" alt="">
+      <div>
+        <h1 id="guideTitle">欢迎使用春虫拾音</h1>
+        <p>从一场录播里找出歌曲，试听、修剪，再导出单曲。示例演示不会改动你的文件或设置。</p>
+      </div>
+      <button id="guideClose" class="flat" data-icon="X" title="关闭新手引导"></button>
+    </div>
+    <div class="bar guide-start">
+      <button class="primary" id="guideQuick" autofocus><i data-icon="Route"></i>快速上手<span></span></button>
+      <button id="guideFull"><i data-icon="BookOpen"></i>完整导览<span></span></button>
+    </div>
+    <div class="bar guide-find">
+      <h2>功能目录</h2>
+      <label class="search"><i data-icon="Search"></i><input id="guideSearch" type="search" aria-label="搜索功能" placeholder="搜索，如排序、漏段"></label>
+    </div>
+    <div id="guideTopics"></div>
+    <div class="bar guide-footer">
+      <small>可从顶栏的“新手引导”随时重看。</small>
+      <button class="flat" id="guideSkip">跳过引导</button>
+    </div>
+  </div>
+  <div id="guideStage" hidden>
+    <div id="guideExample" inert aria-hidden="true"></div>
+    <div id="guideFocus" aria-hidden="true"></div>
+    <section id="guideTip">
+      <div class="bar guide-tools">
+        <button id="guideIndex" class="flat" title="返回功能目录"><i data-icon="BookOpen"></i>目录</button>
+        <span class="fill"></span><span id="guideCount"></span>
+        <button class="flat" id="guideExit" title="退出引导" data-icon="X"></button>
+      </div>
+      <div id="guideProgress"><div></div></div>
+      <div aria-live="polite" aria-atomic="true">
+        <h2 id="guideStep"></h2>
+        <p id="guideBody"></p>
+      </div>
+      <div class="bar guide-buttons">
+        <button id="guidePrev"><i data-icon="ArrowLeft"></i>上一步</button>
+        <button id="guideNext" class="primary"><span>下一步</span><i data-icon="ArrowRight"></i></button>
+      </div>
+    </section>
+  </div>
+</dialog>
+</body>
+</html>
